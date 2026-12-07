@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1729">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" id="favicon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <title>BlueChat</title>
 <style>
   :root {
@@ -188,6 +193,15 @@
   #lightbox { width:auto; max-width:96vw; padding:10px; background:transparent; border:0; box-shadow:none; text-align:center; }
   #lightbox img { max-width:94vw; max-height:78vh; border-radius:14px; display:block; margin:0 auto 10px; }
 
+  /* Notifications */
+  .banner { display:flex; align-items:center; gap:10px; margin:0 14px 8px; padding:10px 12px; border-radius:16px; background:var(--active); border:1px solid var(--line); animation:rise .3s ease both; }
+  .banner > span { color:var(--accent); display:grid; }
+  .banner p { flex:1; font-size:13px; }
+  .banner .icon { width:30px; height:30px; }
+  .tail { display:flex; align-items:center; gap:6px; flex:none; font-size:13px; }
+  .badge.quiet { background:var(--muted); }
+  #bellBtn.on { color:var(--accent); }
+
   /* Controller */
   .pad :focus-visible { outline:3px solid #5fd4ff; outline-offset:2px; }
   #keys { position:fixed; z-index:200; left:50%; bottom:12px; transform:translateX(-50%); width:min(680px,96%); display:grid; grid-template-columns:repeat(10,1fr); gap:6px; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); animation:pop .3s ease; }
@@ -278,10 +292,17 @@
       <span data-icon="search"></span>
       <input id="search" type="search" placeholder="Search chats" autocomplete="off">
     </div>
+    <div id="notifyBanner" class="banner" hidden>
+      <span data-icon="bell"></span>
+      <p>Get notified when new messages arrive.</p>
+      <button id="bannerOn" class="btn small">Turn on</button>
+      <button id="bannerOff" class="icon" aria-label="Not now" title="Not now" data-icon="x"></button>
+    </div>
     <div id="chats"></div>
     <div class="me">
       <span id="meAvatar"></span>
       <div><strong id="who"></strong><span class="muted">Online</span></div>
+      <button id="bellBtn" class="icon" aria-label="Notification settings" title="Notifications" data-icon="bellOff"></button>
       <button class="icon themeBtn" aria-label="Switch light or dark theme" data-icon="moon"></button>
       <button id="logoutBtn" class="icon" aria-label="Log out" title="Log out" data-icon="logout"></button>
     </div>
@@ -323,6 +344,7 @@
       <aside id="info" hidden>
         <div class="top"><h2>Chat info</h2><button id="closeInfo" class="icon" aria-label="Close" data-icon="x"></button></div>
         <div class="profile"><span id="infoAvatar"></span><h2 id="infoName"></h2><p class="muted" id="infoSub"></p></div>
+        <button id="muteBtn" class="btn ghost block">Mute notifications</button>
         <div id="groupTools">
           <h3>Members</h3>
           <ul id="memberList"></ul>
@@ -359,6 +381,16 @@
   <a id="lightDownload" class="btn small" download>Download</a>
 </dialog>
 
+<dialog id="notifyDialog">
+  <h2>Notifications</h2>
+  <p class="muted" id="notifyStatus"></p>
+  <button id="notifyToggle" class="btn block">Turn on notifications</button>
+  <button id="soundToggle" class="btn ghost block">Sound: On</button>
+  <button id="notifyTest" class="btn ghost block">Send a test notification</button>
+  <p class="muted" id="notifyHelp" style="margin-top:10px"></p>
+  <button id="closeNotify" class="btn ghost block">Close</button>
+</dialog>
+
 <script>
 const $ = (id) => document.getElementById(id);
 let token = null;
@@ -383,6 +415,8 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
   file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  bellOff: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',
 };
 const icon = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
@@ -454,6 +488,264 @@ for (const button of document.querySelectorAll('.themeBtn')) {
   };
 }
 
+// ---------- Notifications ----------
+const CAN_NOTIFY = 'Notification' in window;
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage blocked */ } },
+};
+const keyOf = (c) => (c.group ? 'g:' + c.group : 'u:' + c.name);
+let muted = new Set(); // chats this account muted (saved on the server)
+const lastSeen = new Map(); // chat key -> time of the newest message already handled
+let pushActive = false; // this device is told about messages even when BlueChat is closed
+const notifyWanted = () => store.get('bluechat-notify') === 'on';
+const soundWanted = () => store.get('bluechat-sound') !== 'off';
+const permitted = () => CAN_NOTIFY && Notification.permission === 'granted';
+// "Watching" means the page is in front and focused, so new messages are seen straight away
+const watching = () => !document.hidden && document.hasFocus();
+const withTimeout = (promise, ms) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), ms))]);
+
+// A short two-note chime made in the browser (no sound files). Browsers only allow sound
+// after the person has tapped or typed on the page once.
+let audio;
+function unlockAudio() {
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch { /* no audio on this device */ }
+}
+addEventListener('pointerdown', unlockAudio, { passive: true });
+addEventListener('keydown', unlockAudio);
+
+function ding() {
+  if (!soundWanted() || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  for (const [freq, delay] of [[880, 0], [1320, 0.13]]) {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, now + delay);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.28);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(now + delay);
+    osc.stop(now + delay + 0.3);
+  }
+}
+
+// Unread count on the tab icon, and on the app icon when BlueChat is installed on a phone
+const baseIcon = new Image();
+baseIcon.src = '/icon-192.png';
+function setBadge(total) {
+  if (total) navigator.setAppBadge?.(total)?.catch(() => {});
+  else navigator.clearAppBadge?.()?.catch(() => {});
+  if (!total || !baseIcon.naturalWidth) { $('favicon').href = '/icon-192.png'; return; }
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext('2d');
+  g.drawImage(baseIcon, 0, 0, 64, 64);
+  g.fillStyle = '#ff3b4e';
+  g.beginPath();
+  g.arc(46, 18, 18, 0, 7);
+  g.fill();
+  g.fillStyle = '#fff';
+  g.font = 'bold 24px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(total > 9 ? '9+' : String(total), 46, 19);
+  $('favicon').href = canvas.toDataURL('image/png');
+}
+
+// The service worker lets the browser show notifications (and receive them when closed)
+let workerReady = null;
+if ('serviceWorker' in navigator) {
+  workerReady = navigator.serviceWorker.register('/sw.js').catch(() => null);
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data && event.data.open) openFromNotification(event.data.open);
+  });
+}
+async function registration() {
+  try { return (await workerReady) ? await navigator.serviceWorker.ready : null; } catch { return null; }
+}
+
+let pendingOpen = null; // a chat to open as soon as the person is logged in
+function openFromNotification(open) {
+  if (!open || !(open.group || open.with)) return;
+  if (!token) { pendingOpen = open; return; }
+  openChat(open.group ? { group: String(open.group) } : { with: String(open.with) }).catch((error) => toast(error.message));
+}
+
+async function showSystem(title, options) {
+  const reg = await registration();
+  if (reg) return reg.showNotification(title, options);
+  const note = new Notification(title, options);
+  note.onclick = () => { window.focus(); openFromNotification(options.data); note.close(); };
+}
+
+function systemNotify(c) {
+  const more = c.unread > 1 ? `  (+${c.unread - 1} more)` : '';
+  return showSystem(c.group ? `${c.last.from} in ${c.name}` : c.name, {
+    body: c.last.text + more,
+    tag: keyOf(c),
+    renotify: true,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: c.group ? { group: c.group } : { with: c.name },
+  });
+}
+
+// Called with the chat list every time it changes: works out which messages are new
+function announce(next) {
+  const fresh = [];
+  for (const c of next) {
+    const key = keyOf(c);
+    const time = c.last ? c.last.time : '';
+    const before = lastSeen.get(key);
+    lastSeen.set(key, time);
+    if (!seeded || !c.unread || !c.last || c.last.from === myName || time === before) continue;
+    if (muted.has(key) || (watching() && isOpen(c))) continue;
+    fresh.push(c);
+  }
+  if (!fresh.length) return;
+  ding();
+  if (watching()) { toast('New message in ' + fresh[0].name); return; }
+  // When push is active the service worker already shows these, so don't show them twice
+  if (notifyWanted() && permitted() && !pushActive)
+    for (const c of fresh.slice(0, 3)) systemNotify(c).catch(() => {});
+}
+
+// Push: lets the server notify this device even when BlueChat is closed
+const keyBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=')), (ch) => ch.charCodeAt(0));
+const sameKey = (buffer, bytes) => {
+  const a = new Uint8Array(buffer || []);
+  return a.length === bytes.length && a.every((v, i) => v === bytes[i]);
+};
+
+async function connectPush() {
+  pushActive = false;
+  if (!token || !('PushManager' in window)) return;
+  const reg = await registration();
+  if (!reg) return;
+  const info = await api('pushInfo');
+  if (!info.enabled) return;
+  const bytes = keyBytes(info.key);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub.options.applicationServerKey, bytes)) { await sub.unsubscribe(); sub = null; }
+  sub ||= await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes }), 10000);
+  await api('pushSubscribe', { subscription: sub.toJSON() });
+  pushActive = true;
+}
+
+// On logout: stop sending this account's messages to this device (it can be linked again at login)
+async function forgetPush() {
+  const reg = await registration();
+  const sub = reg && await reg.pushManager.getSubscription();
+  if (sub) await api('pushUnsubscribe', { endpoint: sub.endpoint });
+  pushActive = false;
+}
+
+async function disconnectPush() {
+  try {
+    await withTimeout(forgetPush(), 4000);
+    const reg = await registration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub) await sub.unsubscribe();
+  } catch { /* nothing to undo */ }
+  pushActive = false;
+}
+
+function renderNotify() {
+  const on = permitted() && notifyWanted();
+  $('bellBtn').innerHTML = icon(on ? 'bell' : 'bellOff');
+  $('bellBtn').classList.toggle('on', on);
+  $('notifyToggle').hidden = !CAN_NOTIFY;
+  $('notifyToggle').textContent = on ? 'Turn off notifications' : 'Turn on notifications';
+  $('soundToggle').textContent = 'Sound: ' + (soundWanted() ? 'On' : 'Off');
+  $('notifyTest').hidden = !on;
+  $('notifyBanner').hidden = !(token && CAN_NOTIFY && Notification.permission === 'default' && store.get('bluechat-banner') !== 'no');
+  let status, help = '';
+  if (!CAN_NOTIFY) {
+    status = "This browser can't show notifications.";
+    help = 'On iPhone or iPad (iOS 16.4 or newer): tap Share, choose "Add to Home Screen", then open BlueChat from your Home Screen.';
+  } else if (Notification.permission === 'denied') {
+    status = 'Notifications are blocked for this site.';
+    help = 'Allow notifications for this site in your browser settings, then come back and turn them on.';
+  } else if (on) {
+    status = pushActive ? "On. You'll be notified even when BlueChat is closed." : "On. You'll be notified while BlueChat is open in a tab or window.";
+    if (!pushActive) help = 'To be notified when BlueChat is closed, use a browser that supports push. On iPhone, add BlueChat to your Home Screen first.';
+  } else {
+    status = 'Off. Turn them on to hear about new messages.';
+  }
+  $('notifyStatus').textContent = status;
+  $('notifyHelp').textContent = help;
+}
+
+async function turnOn() {
+  if (!CAN_NOTIFY) throw new Error("This browser can't show notifications");
+  if (Notification.permission !== 'granted') await Notification.requestPermission();
+  renderNotify();
+  if (!permitted()) throw new Error('Notifications are blocked. Allow them for this site in your browser settings');
+  store.set('bluechat-notify', 'on');
+  unlockAudio();
+  try { await connectPush(); } catch { pushActive = false; }
+  renderNotify();
+}
+
+async function turnOff() {
+  store.set('bluechat-notify', 'off');
+  await disconnectPush();
+  renderNotify();
+}
+
+// After login (or when a saved login is restored): link this device again if notifications are on
+function afterLogin() {
+  renderNotify();
+  if (permitted() && notifyWanted()) connectPush().catch(() => { pushActive = false; }).then(renderNotify);
+  if (pendingOpen) {
+    const open = pendingOpen;
+    pendingOpen = null;
+    openFromNotification(open);
+  }
+}
+
+const targetKey = () => (target.group ? 'g:' + target.group : 'u:' + target.with);
+function renderMute() {
+  if (target) $('muteBtn').textContent = muted.has(targetKey()) ? 'Unmute notifications' : 'Mute notifications';
+}
+
+$('bellBtn').onclick = () => { renderNotify(); $('notifyDialog').showModal(); };
+$('closeNotify').onclick = () => $('notifyDialog').close();
+$('notifyDialog').onclick = (e) => { if (e.target === $('notifyDialog')) $('notifyDialog').close(); };
+onClick('notifyToggle', () => (permitted() && notifyWanted() ? turnOff() : turnOn()));
+onClick('bannerOn', turnOn);
+$('bannerOff').onclick = () => { store.set('bluechat-banner', 'no'); renderNotify(); };
+onClick('soundToggle', async () => {
+  store.set('bluechat-sound', soundWanted() ? 'off' : 'on');
+  renderNotify();
+  unlockAudio();
+  ding();
+});
+onClick('notifyTest', async () => {
+  await showSystem('BlueChat', { body: 'Notifications are working.', tag: 'test', icon: '/icon-192.png', badge: '/icon-192.png', data: {} });
+  ding();
+});
+onClick('muteBtn', async () => {
+  const key = targetKey();
+  const on = !muted.has(key);
+  await api('mute', { key, muted: on });
+  if (on) muted.add(key); else muted.delete(key);
+  renderMute();
+  showChats(chats);
+  toast(on ? 'Notifications muted for this chat' : 'Notifications turned back on for this chat');
+});
+
+// Coming back to the page: catch up and mark what you can now see as read
+const comeBack = () => { if (token && watching()) refresh().catch(() => {}); };
+addEventListener('focus', comeBack);
+document.addEventListener('visibilitychange', comeBack);
+
 // ---------- Chat state ----------
 let target = null; // { with: name } for a private chat, { group: id } for a group
 let myName = '';
@@ -479,8 +771,11 @@ function renderChats() {
     top.append(make('span', c.name, 'name'), make('span', c.last ? shortTime(c.last.time) : '', 'when'));
     const bottom = make('div', '', 'rowbottom');
     const who = !c.last ? '' : c.last.from === myName ? 'You: ' : c.group ? c.last.from + ': ' : '';
-    bottom.append(make('span', c.last ? who + c.last.text : c.group ? 'New group' : '', 'preview'));
-    if (c.unread) bottom.append(make('span', c.unread > 99 ? '99+' : String(c.unread), 'badge'));
+    const quiet = muted.has(keyOf(c));
+    const tail = make('span', '', 'tail');
+    if (quiet) tail.append(make('span', '🔕'));
+    if (c.unread) tail.append(make('span', c.unread > 99 ? '99+' : String(c.unread), 'badge' + (quiet ? ' quiet' : '')));
+    bottom.append(make('span', c.last ? who + c.last.text : c.group ? 'New group' : '', 'preview'), tail);
     body.append(top, bottom);
     row.append(avatar(c.name, !!c.group), body);
     onClick(row, () => openChat(c.group ? { group: c.group } : { with: c.name }));
@@ -491,12 +786,13 @@ function renderChats() {
 }
 
 function showChats(next) {
-  const total = next.reduce((sum, c) => sum + c.unread, 0);
-  const fresh = next.find((c) => c.unread && !isOpen(c));
-  if (seeded && total > unreadTotal && fresh) toast('New message in ' + fresh.name);
+  // Muted chats don't count towards the unread number in the tab title
+  const total = next.filter((c) => !muted.has(keyOf(c))).reduce((sum, c) => sum + c.unread, 0);
+  announce(next);
   unreadTotal = total;
   seeded = true;
   document.title = (total ? `(${total}) ` : '') + 'BlueChat';
+  setBadge(total);
   chats = next;
   renderChats();
 }
@@ -520,7 +816,10 @@ function clearChat() {
   chats = [];
   unreadTotal = 0;
   seeded = false;
+  lastSeen.clear();
+  muted = new Set();
   document.title = 'BlueChat';
+  setBadge(0);
 }
 
 // Turns web addresses in a message into clickable links (http and https only)
@@ -641,7 +940,8 @@ async function loadChat() {
   const asked = JSON.stringify(target);
   let result;
   try {
-    result = await api('chat', target);
+    // peek: when nobody is looking at the page, read messages without marking them as read
+    result = await api('chat', { ...target, peek: !watching() });
   } catch (error) {
     if (!/not found/i.test(error.message)) throw error;
     return closeChat(); // the group was left or removed
@@ -654,6 +954,7 @@ async function loadChat() {
   $('infoName').textContent = result.name;
   $('infoSub').textContent = group ? result.members.length + ' members' : 'Private chat';
   $('groupTools').hidden = !group;
+  renderMute();
   if (group) drawMembers(result);
   const latest = asked + JSON.stringify(result.messages.map((m) => [m.id, m.text, m.edited]));
   if (latest === shown) return; // nothing new, so don't redraw
@@ -680,7 +981,7 @@ async function openChat(wanted) {
 
 // Checks for new messages every 2.5 seconds; a banned user is sent back to the login page
 setInterval(async () => {
-  if (!token || document.hidden) return;
+  if (!token) return;
   try { await refresh(); } catch (error) {
     if (error instanceof TypeError) return; // network blip: stay logged in and retry
     signedOut(); toast(error.message);
@@ -694,6 +995,7 @@ async function refresh() {
   await loadChat();
   const me = await api('me');
   myName = me.username;
+  muted = new Set(me.muted || []);
   if ($('who').textContent !== me.username) {
     $('who').textContent = me.username;
     $('meAvatar').replaceChildren(avatar(me.username));
@@ -710,6 +1012,8 @@ function signedOut() {
   clearChat();
   for (const input of document.querySelectorAll('input')) input.value = '';
   setMode('login');
+  pushActive = false;
+  renderNotify();
   refresh();
 }
 
@@ -884,10 +1188,15 @@ async function signIn(action) {
   clearChat();
   chatList = '';
   await refresh();
+  afterLogin();
 }
 onClick('loginBtn', () => signIn('login'));
 onClick('registerBtn', () => signIn('register'));
-onClick('logoutBtn', async () => { await api('logout'); signedOut(); });
+onClick('logoutBtn', async () => {
+  await withTimeout(forgetPush(), 3000).catch(() => {}); // stop notifications for this account on this device
+  await api('logout');
+  signedOut();
+});
 
 // Admin controls are only added to the page after the password is accepted
 function openPanel() {
@@ -1043,7 +1352,12 @@ function poll() {
 poll();
 
 // Restore a saved login straight away
-refresh().catch((error) => { if (!(error instanceof TypeError)) signedOut(); });
+try {
+  const link = location.hash.match(/^#open=(.+)$/); // opened by clicking a notification
+  if (link) { pendingOpen = JSON.parse(decodeURIComponent(link[1])); history.replaceState(null, '', location.pathname); }
+} catch { /* ignore a bad link */ }
+renderNotify();
+refresh().then(afterLogin).catch((error) => { if (!(error instanceof TypeError)) signedOut(); });
 </script>
 </body>
 </html>
