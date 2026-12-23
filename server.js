@@ -303,6 +303,27 @@ function pushMessage(message) {
 }
 startPush();
 
+// ---------- Profiles ----------
+// Stored on the user record as db.users[name].profile (no new files or folders)
+// Counts visible characters; falls back to code points where Intl.Segmenter is missing
+const letters = (t) => typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter().segment(t)].length : Math.ceil([...t].length / 3);
+const hueOf = (v) => (Number.isInteger(v) && v >= 0 && v < 360 ? v : null);
+const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+function publicProfile(name) {
+  const p = (Object.hasOwn(db.users, name) && db.users[name].profile) || {};
+  return { emoji: p.emoji || '', color: hueOf(p.color), banner: hueOf(p.banner), status: p.status || '', bio: p.bio || '', pronouns: p.pronouns || '' };
+}
+// Small version (no bio) that rides along with chats so avatars can be drawn
+const looks = (names) => {
+  const out = {};
+  for (const n of new Set(names)) {
+    const p = publicProfile(n);
+    // Everyone is listed (plain people as {}) so a cleared profile also clears in other people's pages
+    out[n] = p.emoji || p.color !== null || p.status ? { emoji: p.emoji, color: p.color, status: p.status } : {};
+  }
+  return out;
+};
+
 // ---------- Actions ----------
 const actions = {
   register({ username, password }) {
@@ -353,7 +374,8 @@ const actions = {
     // Newest conversation first
     const sorted = [...chats.values()].sort((a, b) =>
       (b.last?.time || b.created || '').localeCompare(a.last?.time || a.created || ''));
-    return { username, chats: sorted, muted: db.users[username].muted || [] };
+    const people = [username, ...sorted.flatMap((c) => c.group ? (db.groups.find((g) => g.id === c.group)?.members || []) : [c.name])];
+    return { username, chats: sorted, muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
   },
 
   // Works for a private chat ({ with: name }) and a group ({ group: id })
@@ -409,7 +431,7 @@ const actions = {
       for (const m of talk) delete m.changed;
       save();
     }
-    return { ...reply, you: name, messages: talk.map((m) => ({ ...m, file: m.file && fileInfo(m.file) })) };
+    return { ...reply, profiles: looks([name, ...(reply.members || [reply.name])]), you: name, messages: talk.map((m) => ({ ...m, file: m.file && fileInfo(m.file) })) };
   },
 
   createGroup(body) {
@@ -497,6 +519,27 @@ const actions = {
     account.muted = [...muted];
     save();
     return {};
+  },
+
+  profile(body) {
+    currentUser(body);
+    const name = String(body.username);
+    findUser(name);
+    return { username: name, ...publicProfile(name) };
+  },
+
+  setProfile(body) {
+    const name = currentUser(body);
+    const emoji = clean(body.emoji, 16);
+    if (emoji && (letters(emoji) > 2 || /[A-Za-z0-9]/.test(emoji))) fail('Pick one emoji for your picture');
+    const color = body.color === null || body.color === '' ? null : hueOf(Number(body.color));
+    const banner = body.banner === null || body.banner === '' ? null : hueOf(Number(body.banner));
+    if (body.color !== null && body.color !== '' && body.color !== undefined && color === null) fail('Bad colour');
+    if (body.banner !== null && body.banner !== '' && body.banner !== undefined && banner === null) fail('Bad colour');
+    const profile = { emoji, color, banner, status: clean(body.status, 40), pronouns: clean(body.pronouns, 20), bio: String(body.bio ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 190) };
+    db.users[name].profile = profile;
+    save();
+    return publicProfile(name);
   },
 
   // ---------- Admin ----------
