@@ -238,6 +238,75 @@
   dialog.tall { max-height:calc(100dvh - 24px); overflow-y:auto; }
   .pad :focus-visible { outline-offset:2px; }
 
+  /* Login revamp */
+  .auth-side { background:radial-gradient(600px at 100% 0%,#3b82f620,transparent),radial-gradient(500px at 0% 100%,#6a5cff1a,transparent); }
+  .card.login { padding:26px; }
+  .card .who { display:flex; align-items:center; gap:14px; margin-bottom:4px; }
+  .card .who .avatar { --s:56px; transition:background .3s; }
+  .card .who h2 { margin:0; }
+  .card .who .muted { margin-top:2px; }
+  .pw { position:relative; }
+  .pw .field { padding-right:50px; }
+  .pw .eye { position:absolute; right:6px; top:15px; width:36px; height:36px; }
+  .hint { min-height:18px; margin:6px 2px 0; font-size:12.5px; color:var(--muted); }
+  .hint.ok { color:#2fbf71; }
+  .hint.bad { color:var(--danger); }
+  #meter { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin:10px 2px 0; }
+  #meter i { height:5px; border-radius:3px; background:var(--panel2); transition:background .25s; }
+  #meter[data-level="1"] i:nth-child(-n+1) { background:#ff6b81; }
+  #meter[data-level="2"] i:nth-child(-n+2) { background:#ffb347; }
+  #meter[data-level="3"] i:nth-child(-n+3) { background:#7ed957; }
+  #meter[data-level="4"] i { background:#2fbf71; }
+  .auth .fine { margin-top:14px; text-align:center; }
+  #admin.card { background:transparent; border:0; box-shadow:none; padding:4px; text-align:center; }
+  #admin[open].card { background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); padding:16px 20px; text-align:left; }
+  #admin summary { font-size:13px; opacity:.75; }
+  .demo { display:grid; gap:10px; width:min(380px,100%); padding:18px; border-radius:22px; background:#ffffff1c; backdrop-filter:blur(8px); border:1px solid #ffffff2e; }
+  .demo .b { width:fit-content; max-width:88%; padding:9px 14px; border-radius:18px; font-size:15px; background:#ffffff2e; opacity:0; animation:demo 11s ease-in-out infinite; animation-delay:var(--d); }
+  .demo .b.me { justify-self:end; background:#fff; color:#1a2a55; }
+  .demo .b small { margin-left:6px; padding:1px 7px; border-radius:10px; background:#00000026; font-size:12px; }
+  .demo .b.me small { background:#3b82f622; }
+  .demo .dots { display:flex; gap:5px; padding:12px 14px; width:fit-content; border-radius:18px; background:#ffffff2e; opacity:0; animation:demo 11s ease-in-out infinite; animation-delay:4.4s; }
+  .demo .dots i { width:7px; height:7px; border-radius:50%; background:#fff; animation:bounce 1s ease-in-out infinite; }
+  .demo .dots i:nth-child(2) { animation-delay:.15s; }
+  .demo .dots i:nth-child(3) { animation-delay:.3s; }
+  @keyframes demo { 0% { opacity:0; transform:translateY(14px) scale(.92); } 6%,80% { opacity:1; transform:none; } 92%,100% { opacity:0; } }
+  @keyframes bounce { 50% { transform:translateY(-5px); opacity:.6; } }
+  .hero .pills { display:flex; flex-wrap:wrap; gap:8px; animation-delay:.24s; }
+  .hero .pills span { padding:6px 13px; border-radius:20px; background:#ffffff22; font-size:13.5px; font-weight:600; }
+
+  /* Replies, reactions, presence */
+  .avatar { position:relative; }
+  .avatar.online::after { content:""; position:absolute; right:-1px; bottom:-1px; width:28%; height:28%; min-width:9px; min-height:9px; border-radius:50%; background:#3ecf7a; border:2px solid var(--panel); }
+  .chat-head p.live { color:var(--accent); font-weight:600; }
+  .mact { width:28px; height:28px; flex:none; align-self:center; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--muted); cursor:pointer; opacity:0; transition:opacity .15s, background .15s; }
+  .mact svg { width:18px; height:18px; }
+  .msg:hover .mact, .mact:focus-visible, .mact.open { opacity:1; }
+  .mact:hover { background:var(--hover); color:var(--text); }
+  @media (pointer:coarse) { .mact { opacity:.55; } }
+  .quote { margin:2px 0 6px; padding:4px 9px; border-left:3px solid currentColor; border-radius:6px; background:var(--active); cursor:pointer; font-size:13px; white-space:normal; }
+  .mine .quote { background:#ffffff2e; }
+  .quote b { display:block; font-size:12px; }
+  .quote span { display:block; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.9; }
+  .reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; white-space:normal; }
+  .react { padding:1px 8px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); color:var(--text); font-size:13px; cursor:pointer; }
+  .react.mine { border-color:var(--accent); background:var(--active); }
+  .msg.flash .bubble { animation:flash 1.3s; }
+  @keyframes flash { 25% { box-shadow:0 0 0 3px var(--accent); } }
+  #msgMenu { position:fixed; z-index:60; min-width:220px; padding:8px; border-radius:18px; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); animation:pop .15s ease; }
+  #menuReacts { display:flex; gap:2px; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid var(--line); }
+  #menuReacts button { width:34px; height:34px; border:0; border-radius:10px; background:transparent; font-size:20px; cursor:pointer; transition:transform .12s, background .15s; }
+  #menuReacts button:hover { transform:scale(1.2); background:var(--hover); }
+  #menuReacts button.mine { background:var(--active); }
+  #msgMenu .item { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; border-radius:10px; background:transparent; text-align:left; cursor:pointer; }
+  #msgMenu .item:hover { background:var(--hover); }
+  #msgMenu .item.danger { color:var(--danger); }
+  #msgMenu .item svg { width:18px; height:18px; }
+  #replyBar { display:flex; align-items:center; gap:10px; margin:0 12px; padding:8px 10px 8px 12px; border-radius:16px 16px 0 0; background:var(--panel); border:1px solid var(--line); border-bottom:0; border-left:3px solid var(--accent); animation:rise .2s ease both; }
+  #replyBar div { flex:1; min-width:0; }
+  #replyBar strong { display:block; font-size:13px; }
+  #replyBar span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--muted); }
+
   /* Christmas */
   .logo { position:relative; }
   .xmasOnly { display:none; }
@@ -285,7 +354,7 @@
   @media (max-width:819px) {
     .auth { grid-template-columns:1fr; }
     .hero { padding:28px 24px; gap:14px; }
-    .hero ul { display:none; }
+    .hero ul, .demo, .hero .pills { display:none; }
     .auth-side { max-height:none; }
     .shell { grid-template-columns:1fr; }
     #pane { display:none; }
@@ -307,24 +376,39 @@
     <div class="brand"><div class="logo">B</div>BlueChat</div>
     <h1>Chat with anyone,<br>share anything.</h1>
     <p class="xmasOnly xmasNote">🎄 Merry Christmas!</p>
-    <ul>
-      <li><span data-icon="send"></span>Private chats and group chats</li>
-      <li><span data-icon="attach"></span>Send links, pictures and files</li>
-      <li><span data-icon="moon"></span>Dark and light themes</li>
-    </ul>
+    <div class="demo" aria-hidden="true">
+      <div class="b" style="--d:0s">Hey! Are we still on for tonight? 🎮</div>
+      <div class="b me" style="--d:1.3s">Yes!! Bring snacks 🍕</div>
+      <div class="b" style="--d:2.8s">On it <small>🔥 2</small></div>
+      <div class="dots"><i></i><i></i><i></i></div>
+    </div>
+    <div class="pills"><span>Groups</span><span>Files &amp; pictures</span><span>Replies &amp; reactions</span><span>Online status</span></div>
   </section>
   <div class="auth-side">
-    <section class="card">
-      <h2 id="authTitle">Welcome back</h2>
-      <p class="muted">Don't use a real password. Chats and files aren't private: the admin can read them.</p>
+    <section class="card login">
+      <div class="who">
+        <span id="authAvatar"></span>
+        <div><h2 id="authTitle">Welcome back</h2><p class="muted" id="authSub">Log in to pick up your chats.</p></div>
+      </div>
       <div class="tabs" role="tablist">
         <button id="tabLogin" role="tab" aria-selected="true">Log in</button>
         <button id="tabRegister" role="tab" aria-selected="false">Sign up</button>
       </div>
-      <input class="field" autocapitalize="off" autocorrect="off" spellcheck="false" id="username" placeholder="Username" autocomplete="username">
-      <input class="field" id="password" type="password" placeholder="Password" autocomplete="current-password">
+      <input class="field" autocapitalize="off" autocorrect="off" spellcheck="false" id="username" placeholder="Username" autocomplete="username" maxlength="20">
+      <p id="userHint" class="hint"></p>
+      <div class="pw">
+        <input class="field" id="password" type="password" placeholder="Password" autocomplete="current-password">
+        <button id="showPw" type="button" class="icon eye" aria-label="Show password" title="Show password" data-icon="eye"></button>
+      </div>
+      <div id="signupExtra" hidden>
+        <div id="meter" data-level="0"><i></i><i></i><i></i><i></i></div>
+        <p id="meterText" class="hint"></p>
+        <input class="field" id="password2" type="password" placeholder="Confirm password" autocomplete="new-password">
+        <p id="matchHint" class="hint"></p>
+      </div>
       <button id="loginBtn" class="btn block">Log in</button>
       <button id="registerBtn" class="btn block" hidden>Create account</button>
+      <p class="muted fine">Don't use a real password. Chats and files aren't private: the admin can read them.</p>
     </section>
     <details id="admin" class="card">
       <summary>Admin</summary>
@@ -400,6 +484,10 @@
         <div><div id="fileLabel"></div><span class="muted">Ready to send</span></div>
         <button id="clearFile" class="icon" aria-label="Remove file" data-icon="x"></button>
       </div>
+      <div id="replyBar" hidden>
+        <div><strong id="replyWho"></strong><span id="replyText"></span></div>
+        <button id="replyCancel" class="icon" aria-label="Cancel reply" data-icon="x"></button>
+      </div>
       <div class="composer">
         <span id="count"></span>
         <div id="emojis" hidden></div>
@@ -443,6 +531,13 @@
   </div>
   <button id="closeNew" class="btn ghost block">Cancel</button>
 </dialog>
+
+<div id="msgMenu" role="menu" hidden>
+  <div id="menuReacts"></div>
+  <button id="menuReply" class="item" role="menuitem"></button>
+  <button id="menuCopy" class="item" role="menuitem"></button>
+  <button id="menuDelete" class="item danger" role="menuitem"></button>
+</div>
 
 <dialog id="profileDialog" class="pcard">
   <div id="pBanner" class="banner-art"></div>
@@ -524,6 +619,12 @@ const ICONS = {
   bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   tree: '<path d="M12 2l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><line x1="12" y1="17" x2="12" y2="22"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
+  reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
   bellOff: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',
 };
 const icon = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -871,6 +972,7 @@ let chatList = '';
 let unreadTotal = 0;
 let seeded = false;
 let picked = null; // file waiting to be sent
+let replyTo = null; // message being answered: { id, from, text }
 let previewUrl = null;
 
 const isOpen = (c) => target && (c.group ? target.group === c.group : target.with === c.name);
@@ -890,7 +992,7 @@ function renderChats() {
     if (c.unread) tail.append(make('span', c.unread > 99 ? '99+' : String(c.unread), 'badge' + (quiet ? ' quiet' : '')));
     bottom.append(make('span', c.last ? who + c.last.text : c.group ? 'New group' : '', 'preview'), tail);
     body.append(top, bottom);
-    row.append(avatar(c.name, !!c.group), body);
+    row.append(avatar(c.name, !!c.group, c.online ? 'online' : ''), body);
     onClick(row, () => openChat(c.group ? { group: c.group } : { with: c.name }));
     return row;
   });
@@ -912,6 +1014,8 @@ function showChats(next) {
 
 function closeChat() {
   target = null;
+  setReply(null);
+  closeMenu();
   shown = shownMembers = '';
   seen = new Set();
   $('chatView').hidden = true;
@@ -972,6 +1076,12 @@ function message(m, first, last, isNew) {
     sender.style.color = `hsl(${profiles[m.from]?.color ?? hue} 80% 65%)`;
     bubble.append(sender);
   }
+  if (m.reply) {
+    const quote = make('div', '', 'quote');
+    quote.append(make('b', m.reply.from === myName ? 'You' : m.reply.from), make('span', m.reply.text));
+    quote.onclick = () => jumpTo(m.reply.id);
+    bubble.append(quote);
+  }
   if (m.file) {
     const url = `/file/${m.file.id}?token=${token}`;
     if (m.file.image) {
@@ -1007,12 +1117,31 @@ function message(m, first, last, isNew) {
     bubble.append(text);
     if (!m.file && /^(?:\p{Extended_Pictographic}️?[\s]*){1,3}$/u.test(m.text)) bubble.classList.add('big');
   }
+  if (m.reactions) {
+    const box = make('div', '', 'reacts');
+    for (const [emoji, who] of Object.entries(m.reactions)) {
+      const chip = make('button', `${emoji} ${who.length}`, 'react' + (who.includes(myName) ? ' mine' : ''));
+      chip.type = 'button';
+      chip.title = who.join(', ');
+      chip.onclick = (e) => { e.stopPropagation(); react(m.id, emoji); };
+      box.append(chip);
+    }
+    bubble.append(box);
+  }
   bubble.append(make('span', clock(m.time) + (m.edited ? ' · edited by admin' : ''), 'meta'));
+  row.dataset.id = m.id;
   row.append(bubble);
+  const more = make('button', '', 'mact');
+  more.type = 'button';
+  more.innerHTML = icon('more');
+  more.setAttribute('aria-label', 'Message options');
+  more.onclick = (e) => { e.stopPropagation(); openMenu(m, more, mine); };
+  if (mine) row.insertBefore(more, bubble); else row.append(more);
   return row;
 }
 
 function draw(messages, first) {
+  closeMenu();
   const box = $('bubbles');
   const nearBottom = first || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   const top = box.scrollTop;
@@ -1068,15 +1197,20 @@ async function loadChat() {
   const group = !!target.group;
   const theirs = group ? null : profiles[result.name];
   $('chatTitle').textContent = result.name;
-  $('members').textContent = group ? result.members.join(', ') : theirs?.status || 'Private chat';
+  const typers = result.typing || [];
+  const where = group ? `${(result.online || []).length} online · ${result.members.join(', ')}`
+    : [result.online ? 'Online' : lastSeenText(result.lastSeen), theirs?.status].filter(Boolean).join(' · ');
+  $('members').textContent = typers.length ? (group ? `${typers.join(', ')} ${typers.length > 1 ? 'are' : 'is'} typing…` : 'typing…') : where;
+  $('members').classList.toggle('live', typers.length > 0);
   $('infoName').textContent = result.name;
-  $('infoSub').textContent = group ? result.members.length + ' members' : theirs?.status || 'Private chat';
-  $('headAvatar').replaceChildren(avatar(result.name, group));
-  $('infoAvatar').replaceChildren(avatar(result.name, group, 'big'));
+  $('infoSub').textContent = group ? result.members.length + ' members' : where;
+  const dot = !group && result.online ? 'online' : '';
+  $('headAvatar').replaceChildren(avatar(result.name, group, dot));
+  $('infoAvatar').replaceChildren(avatar(result.name, group, ('big ' + dot).trim()));
   $('groupTools').hidden = !group;
   renderMute();
   if (group) drawMembers(result);
-  const latest = asked + JSON.stringify(result.profiles) + JSON.stringify(result.messages.map((m) => [m.id, m.text, m.edited]));
+  const latest = asked + JSON.stringify(result.profiles) + JSON.stringify(result.messages.map((m) => [m.id, m.text, m.edited, m.reactions]));
   if (latest === shown) return; // nothing new, so don't redraw
   const first = !shown.startsWith(asked);
   shown = latest;
@@ -1135,9 +1269,95 @@ function signedOut() {
   clearChat();
   for (const input of document.querySelectorAll('input')) input.value = '';
   setMode('login');
+  prefillUser();
   pushActive = false;
   renderNotify();
   refresh();
+}
+
+// ---------- Replies, reactions and presence ----------
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎'];
+function lastSeenText(iso) {
+  if (!iso) return 'Offline';
+  const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (mins < 1) return 'Last seen just now';
+  if (mins < 60) return `Last seen ${mins} min ago`;
+  return `Last seen ${daysAgo(iso) === 0 ? 'at ' + clock(iso) : daysAgo(iso) === 1 ? 'yesterday' : new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' })}`;
+}
+const menu = $('msgMenu');
+let menuMsg = null, menuButton = null;
+function closeMenu() {
+  menu.hidden = true;
+  menuButton?.classList.remove('open');
+  menuMsg = menuButton = null;
+}
+const preview = (m) => m.text || (m.file ? '📎 ' + m.file.name : '');
+function openMenu(m, button, mine) {
+  const same = menuMsg && menuMsg.id === m.id;
+  closeMenu();
+  if (same) return;
+  menuMsg = m; menuButton = button;
+  button.classList.add('open');
+  $('menuReacts').replaceChildren(...REACTIONS.map((emoji) => {
+    const b = make('button', emoji, (m.reactions?.[emoji] || []).includes(myName) ? 'mine' : '');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'React ' + emoji);
+    b.onclick = () => { closeMenu(); react(m.id, emoji); };
+    return b;
+  }));
+  $('menuReply').innerHTML = icon('reply') + '<span>Reply</span>';
+  $('menuCopy').innerHTML = icon('copy') + '<span>Copy text</span>';
+  $('menuCopy').hidden = !m.text;
+  $('menuDelete').innerHTML = icon('trash') + '<span>Delete for everyone</span>';
+  $('menuDelete').hidden = !mine;
+  menu.hidden = false;
+  const r = button.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + 'px';
+  menu.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+}
+document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+$('bubbles').addEventListener('scroll', closeMenu, { passive: true });
+addEventListener('resize', closeMenu);
+
+async function react(id, emoji) {
+  try { await api('react', { id, emoji }); shown = ''; await refresh(); } catch (error) { toast(error.message); }
+}
+$('menuReply').onclick = () => { const m = menuMsg; closeMenu(); setReply(m); };
+$('menuCopy').onclick = async () => {
+  const text = menuMsg?.text || '';
+  closeMenu();
+  try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Could not copy'); }
+};
+$('menuDelete').onclick = async () => {
+  const m = menuMsg;
+  closeMenu();
+  if (!m || !confirm('Delete this message for everyone?')) return;
+  try { await api('deleteMessage', { id: m.id }); shown = ''; await refresh(); toast('Message deleted'); } catch (error) { toast(error.message); }
+};
+function setReply(m) {
+  replyTo = m ? { id: m.id, from: m.from, text: preview(m) } : null;
+  $('replyBar').hidden = !replyTo;
+  if (replyTo) {
+    $('replyWho').textContent = 'Replying to ' + (replyTo.from === myName ? 'yourself' : replyTo.from);
+    $('replyText').textContent = replyTo.text;
+    $('chatText').focus();
+  }
+}
+$('replyCancel').onclick = () => setReply(null);
+function jumpTo(id) {
+  const row = [...$('bubbles').children].find((el) => el.dataset.id === id);
+  if (!row) return toast('That message is no longer here');
+  $('bubbles').style.scrollBehavior = 'smooth';
+  row.scrollIntoView({ block: 'center' });
+  row.classList.add('flash');
+  setTimeout(() => row.classList.remove('flash'), 1400);
+}
+let lastTyping = 0;
+function pingTyping() {
+  if (!target || !$('chatText').value.trim() || Date.now() - lastTyping < 3000) return;
+  lastTyping = Date.now();
+  api('typing', target).catch(() => {}); // typing hints are best effort
 }
 
 // ---------- Composer ----------
@@ -1149,7 +1369,7 @@ function resize() {
   $('sendBtn').disabled = !input.value.trim() && !picked;
   $('count').textContent = input.value.length > 400 ? input.value.length + '/500' : '';
 }
-input.oninput = resize;
+input.oninput = () => { resize(); pingTyping(); };
 input.onkeydown = (e) => {
   // On phones Enter adds a new line; on computers Enter sends and Shift+Enter adds a line
   if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) {
@@ -1219,7 +1439,7 @@ onClick('sendBtn', async () => {
       if (!res.ok) throw new Error(result.error);
       fileId = result.id;
     }
-    await api('send', { ...target, text: input.value, fileId });
+    await api('send', { ...target, text: input.value, fileId, replyTo: replyTo?.id });
   } catch (error) {
     resize();
     throw error;
@@ -1227,6 +1447,8 @@ onClick('sendBtn', async () => {
   input.value = '';
   delete input.dataset.typed;
   setPicked(null);
+  setReply(null);
+  lastTyping = 0;
   sticky = true;
   await refresh();
   scrollDown();
@@ -1371,6 +1593,10 @@ onClick('eSave', async () => {
 let mode = 'login';
 function setMode(next) {
   mode = next;
+  $('signupExtra').hidden = next !== 'register';
+  $('authSub').textContent = next === 'login' ? 'Log in to pick up your chats.' : 'Pick a username and password to get started.';
+  $('password2').value = '';
+  checkSignup();
   $('tabLogin').setAttribute('aria-selected', next === 'login');
   $('tabRegister').setAttribute('aria-selected', next === 'register');
   $('loginBtn').hidden = next !== 'login';
@@ -1378,13 +1604,50 @@ function setMode(next) {
   $('authTitle').textContent = next === 'login' ? 'Welcome back' : 'Create your account';
   $('password').autocomplete = next === 'login' ? 'current-password' : 'new-password';
 }
+const strength = (p) => {
+  let n = 0;
+  if (p.length >= 6) n++;
+  if (p.length >= 10) n++;
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) n++;
+  if ((/\d/.test(p) && /[^A-Za-z0-9]/.test(p)) || p.length >= 14) n++;
+  return p ? Math.max(1, n) : 0;
+};
+function checkSignup() {
+  const name = $('username').value.trim(), reg = mode === 'register';
+  $('authAvatar').replaceChildren(avatar(name || '?', false, '', {}));
+  $('authAvatar').firstChild.removeAttribute('data-user');
+  const hint = $('userHint');
+  hint.className = 'hint';
+  hint.textContent = '';
+  if (reg && name) {
+    const good = /^[A-Za-z0-9_]{3,20}$/.test(name);
+    hint.textContent = good ? 'Looks good' : name.length < 3 ? 'At least 3 characters' : 'Only letters, numbers and _';
+    hint.classList.add(good ? 'ok' : 'bad');
+  }
+  const level = strength($('password').value);
+  $('meter').dataset.level = reg ? level : 0;
+  $('meterText').textContent = reg && level ? ['', 'Weak: try something longer', 'Okay', 'Good', 'Strong'][level] : '';
+  const same = $('password2').value === $('password').value;
+  $('matchHint').className = 'hint' + ($('password2').value ? (same ? ' ok' : ' bad') : '');
+  $('matchHint').textContent = $('password2').value ? (same ? 'Passwords match' : 'Passwords do not match') : '';
+}
+for (const id of ['username', 'password', 'password2']) $(id).addEventListener('input', checkSignup);
+$('showPw').onclick = () => {
+  const show = $('password').type === 'password';
+  for (const id of ['password', 'password2']) $(id).type = show ? 'text' : 'password';
+  $('showPw').innerHTML = icon(show ? 'eyeOff' : 'eye');
+  $('showPw').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+};
 $('tabLogin').onclick = () => setMode('login');
 $('tabRegister').onclick = () => setMode('register');
 
 async function signIn(action) {
+  if (action === 'register' && $('password').value !== $('password2').value) throw new Error('The two passwords do not match');
   token = (await api(action, { username: $('username').value, password: $('password').value })).token;
   saveToken();
+  try { localStorage.setItem('bluechat-lastuser', $('username').value.trim()); } catch { /* storage blocked */ }
   $('password').value = '';
+  $('password2').value = '';
   lockAdmin();
   clearChat();
   chatList = '';
@@ -1450,7 +1713,8 @@ onClick('listBtn', showAdmin);
 
 // Press Enter to submit; messages clear themselves
 $('username').onkeydown = (e) => { if (e.key === 'Enter') $('password').focus(); };
-$('password').onkeydown = (e) => { if (e.key === 'Enter') $(mode === 'login' ? 'loginBtn' : 'registerBtn').click(); };
+$('password').onkeydown = (e) => { if (e.key === 'Enter') { if (mode === 'login') $('loginBtn').click(); else $('password2').focus(); } };
+$('password2').onkeydown = (e) => { if (e.key === 'Enter') $('registerBtn').click(); };
 $('adminPassword').onkeydown = (e) => { if (e.key === 'Enter') $('listBtn').click(); };
 for (const [field, button] of [['chatName', 'openChatBtn'], ['groupMembers', 'createGroupBtn'], ['addName', 'addMemberBtn']])
   $(field).onkeydown = (e) => { if (e.key === 'Enter') $(button).click(); };
@@ -1607,6 +1871,11 @@ function poll() {
 }
 poll();
 
+function prefillUser() {
+  try { $('username').value = localStorage.getItem('bluechat-lastuser') || ''; } catch { /* storage blocked */ }
+  checkSignup();
+}
+prefillUser();
 // Restore a saved login straight away
 try {
   const link = location.hash.match(/^#open=(.+)$/); // opened by clicking a notification
