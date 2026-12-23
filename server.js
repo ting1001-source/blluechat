@@ -324,6 +324,42 @@ const looks = (names) => {
   return out;
 };
 
+// ---------- Presence, typing and reactions ----------
+// Who is online and who is typing only lives in memory (it is meaningless after a restart).
+// The "last seen" time is also written to the user record, at most once every 5 minutes.
+const presence = new Map();   // name -> time of last activity
+const typing = new Map();     // chat key -> Map(name -> time)
+const ONLINE_MS = 15000, TYPING_MS = 5000;
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎'];
+function touch(name) {
+  const now = Date.now();
+  presence.set(name, now);
+  const u = db.users[name];
+  if (!u.lastSeen || now - u.lastSeen > 300000) { u.lastSeen = now; save(); }
+}
+const isOnline = (name) => Date.now() - (presence.get(name) || 0) < ONLINE_MS;
+const lastSeen = (name) => {
+  const t = presence.get(name) || (Object.hasOwn(db.users, name) && db.users[name].lastSeen) || 0;
+  return t ? new Date(t).toISOString() : null;
+};
+const talkKey = (me, body) => body.group ? 'g:' + body.group : 'd:' + [me, body.with].sort().join('|');
+function whoIsTyping(key, me) {
+  const room = typing.get(key);
+  if (!room) return [];
+  const now = Date.now();
+  for (const [n, t] of room) if (now - t > TYPING_MS) room.delete(n);
+  if (!room.size) typing.delete(key);
+  return [...room.keys()].filter((n) => n !== me);
+}
+// A message the person is allowed to see (they are in the chat or the group)
+function visibleMessage(id, name) {
+  const m = db.messages.find((x) => x.id === id) || fail('Message not found');
+  const ok = m.group ? db.groups.find((g) => g.id === m.group)?.members.includes(name) : m.from === name || m.to === name;
+  if (!ok) fail('Message not found');
+  return m;
+}
+const sameTalk = (a, b) => a.group ? a.group === b.group : !b.group && [a.from, a.to].sort().join() === [b.from, b.to].sort().join();
+
 // ---------- Actions ----------
 const actions = {
   register({ username, password }) {
@@ -353,6 +389,7 @@ const actions = {
 
   me(body) {
     const username = currentUser(body);
+    touch(username);
     const chats = new Map(); // chat key -> { name, group?, unread, last }
     for (const g of db.groups)
       if (g.members.includes(username)) chats.set('g:' + g.id, { name: g.name, group: g.id, created: g.created || '', unread: 0, last: null });
@@ -364,7 +401,7 @@ const actions = {
         if (!m.readBy.includes(username)) chat.unread++;
       } else if (m.from === username || m.to === username) {
         const other = m.from === username ? m.to : m.from;
-        if (!chats.has('u:' + other)) chats.set('u:' + other, { name: other, unread: 0, last: null });
+        if (!chats.has('u:' + other)) chats.set('u:' + other, { name: other, unread: 0, last: null, online: isOnline(other) });
         chat = chats.get('u:' + other);
         if (m.to === username && !m.read) chat.unread++;
       } else continue;
@@ -400,6 +437,13 @@ const actions = {
       message.file = body.fileId;
     }
     if (!text && !message.file) fail('Type a message or attach a file');
+    if (typeof body.replyTo === 'string') {
+      const quoted = db.messages.find((x) => x.id === body.replyTo);
+      // Quote a message from this same conversation only; if it is gone, send normally
+      if (quoted && sameTalk(quoted, message))
+        message.reply = { id: quoted.id, from: quoted.from, text: (quoted.text || (quoted.file ? '📎 ' + (db.files[quoted.file]?.name || 'File') : '')).slice(0, 100) };
+    }
+    typing.get(talkKey(from, body))?.delete(from);
     db.messages.push(message);
     // Keep the latest 200 messages of each conversation
     const talk = db.messages.filter((m) => message.group
@@ -413,19 +457,20 @@ const actions = {
 
   chat(body) {
     const name = currentUser(body);
+    touch(name);
     let talk, reply;
     if (body.group) {
       const group = myGroup(body, name);
       talk = db.messages.filter((m) => m.group === group.id);
       if (!body.peek) for (const m of talk) if (!m.readBy.includes(name)) { m.readBy.push(name); m.changed = true; }
-      reply = { name: group.name, members: group.members };
+      reply = { name: group.name, members: group.members, typing: whoIsTyping(talkKey(name, body), name), online: group.members.filter(isOnline) };
     } else {
       const other = String(body.with);
       findUser(other);
       if (other === name) fail('You cannot message yourself');
       talk = db.messages.filter((m) => !m.group && ((m.from === name && m.to === other) || (m.from === other && m.to === name)));
       if (!body.peek) for (const m of talk) if (m.to === name && !m.read) { m.read = true; m.changed = true; }
-      reply = { name: other };
+      reply = { name: other, typing: whoIsTyping(talkKey(name, { with: other }), name), online: isOnline(other), lastSeen: lastSeen(other) };
     }
     if (talk.some((m) => m.changed)) {
       for (const m of talk) delete m.changed;
@@ -517,6 +562,40 @@ const actions = {
       muted.add(key);
     } else muted.delete(key);
     account.muted = [...muted];
+    save();
+    return {};
+  },
+
+  typing(body) {
+    const name = currentUser(body);
+    if (body.group) myGroup(body, name);
+    else { findUser(body.with); if (body.with === name) fail('You cannot message yourself'); }
+    const key = talkKey(name, body);
+    if (!typing.has(key)) typing.set(key, new Map());
+    typing.get(key).set(name, Date.now());
+    return {};
+  },
+
+  react(body) {
+    const name = currentUser(body);
+    if (!REACTIONS.includes(body.emoji)) fail('That reaction is not available');
+    const m = visibleMessage(body.id, name);
+    m.reactions ||= {};
+    const who = (m.reactions[body.emoji] ||= []);
+    const at = who.indexOf(name);
+    if (at >= 0) who.splice(at, 1); else who.push(name);
+    if (!who.length) delete m.reactions[body.emoji];
+    if (!Object.keys(m.reactions).length) delete m.reactions;
+    save();
+    return {};
+  },
+
+  // People can remove their own messages for everyone
+  deleteMessage(body) {
+    const name = currentUser(body);
+    const m = visibleMessage(body.id, name);
+    if (m.from !== name) fail('You can only delete your own messages');
+    dropMessage(m);
     save();
     return {};
   },
