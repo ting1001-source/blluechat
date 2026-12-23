@@ -57,6 +57,7 @@
   .icon:disabled { opacity:.4; cursor:default; transform:none; }
   .logo { display:grid; place-items:center; width:40px; height:40px; border-radius:13px; font-weight:800; font-size:20px; color:#fff; background:var(--grad); flex:none; }
   .avatar { --s:46px; width:var(--s); height:var(--s); flex:none; display:grid; place-items:center; border-radius:50%; color:#fff; font-weight:700; font-size:calc(var(--s) * .42); user-select:none; }
+  .avatar { white-space:nowrap; line-height:1; }
   .avatar.group { border-radius:30%; }
   .avatar.tiny { --s:30px; }
   .avatar.big { --s:84px; }
@@ -118,7 +119,9 @@
   .chat-row.unread .name, .chat-row.unread .preview { color:var(--text); }
   .noChats { padding:30px 16px; text-align:center; color:var(--muted); }
   .me { display:flex; align-items:center; gap:10px; padding:12px 14px; border-top:1px solid var(--line); }
-  .me .avatar { --s:38px; }
+  .me { gap:4px; }
+  .me .avatar { --s:38px; margin-right:6px; }
+  .me .icon { width:36px; height:36px; }
   .me div { flex:1; min-width:0; }
   .me strong { display:block; overflow:hidden; text-overflow:ellipsis; }
 
@@ -202,6 +205,65 @@
   .badge.quiet { background:var(--muted); }
   #bellBtn.on { color:var(--accent); }
 
+  /* Profiles */
+  .avatar[data-user] { cursor:pointer; }
+  .avatar.emoji { font-size:calc(var(--s) * .55); }
+  .pcard { padding:0; overflow:hidden; }
+  .pcard .banner-art { height:96px; background:var(--grad); }
+  .pcard .pbody { padding:0 22px 20px; display:grid; gap:8px; }
+  .pcard .avatar.big { --s:92px; margin-top:-46px; border:5px solid var(--panel); box-sizing:content-box; }
+  .pcard h2 { font-size:22px; }
+  .pcard .pron { color:var(--muted); font-size:14px; font-weight:500; margin-left:6px; }
+  .pcard .pstatus { display:inline-block; width:fit-content; max-width:100%; padding:4px 12px; border-radius:14px; background:var(--panel2); border:1px solid var(--line); font-size:13px; }
+  .pcard .pbio { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px 14px; border-radius:14px; background:var(--panel2); font-size:14px; }
+  .pcard .pbio.none { color:var(--muted); }
+  .pcard .actions { display:flex; gap:8px; margin-top:4px; }
+  .pcard .actions .btn { flex:1; margin:0; }
+  #editProfile label { display:block; margin:14px 0 2px; font-size:13px; font-weight:700; color:var(--muted); }
+  #editProfile .field { margin-top:4px; }
+  #editProfile textarea.field { resize:vertical; min-height:84px; }
+  #editProfile .banner-art { height:64px; border-radius:16px; margin-bottom:-26px; }
+  #editProfile .preview { display:flex; align-items:flex-end; gap:12px; padding:0 14px 10px; }
+  #editProfile .preview .avatar { --s:64px; border:4px solid var(--panel); box-sizing:content-box; }
+  #editProfile .swatches { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  #editProfile .swatch { width:30px; height:30px; padding:0; border-radius:50%; border:3px solid transparent; cursor:pointer; transition:transform .15s; }
+  #editProfile .swatch:hover { transform:scale(1.12); }
+  #editProfile .swatch[aria-pressed="true"] { border-color:var(--text); }
+  #editProfile .swatch.auto { background:var(--panel2); border:1px dashed var(--muted); color:var(--muted); font-size:11px; font-weight:700; }
+  #editProfile .swatch.auto[aria-pressed="true"] { border:3px solid var(--text); }
+  #editProfile .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #editProfile .tiny-count { float:right; font-weight:400; font-size:12px; }
+  #editProfile .btns { display:flex; gap:8px; margin-top:16px; }
+  #editProfile .btns .btn { flex:1; margin:0; }
+  dialog.tall { max-height:calc(100dvh - 24px); overflow-y:auto; }
+  .pad :focus-visible { outline-offset:2px; }
+
+  /* Christmas */
+  .logo { position:relative; }
+  .xmasOnly { display:none; }
+  .xmas .xmasOnly { display:block; }
+  .xmas .logo::after { content:""; position:absolute; width:78%; height:58%; top:-36%; left:-16%; transform:rotate(-14deg); pointer-events:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 40Q14 6 44 4Q40 22 58 36Z' fill='%23d62828'/%3E%3Crect x='4' y='34' width='56' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='46' cy='6' r='6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .xmas .hero { background:linear-gradient(145deg,#7d1626,#b5342b 48%,#1c6b45); }
+  .xmas .hero::before { background:#ffd86b; }
+  .xmas .hero::after { background:#5be08f; }
+  .xmas .pcard .banner-art { background-image:radial-gradient(circle,#fff 1.5px,transparent 2px),radial-gradient(circle,#ffffffb0 1px,transparent 1.5px); background-size:34px 26px,21px 17px; background-position:0 0,9px 8px; background-blend-mode:normal; }
+  .xmasNote { font-weight:700; font-size:17px; }
+  #empty .xmasNote { color:var(--muted); }
+  #snow { position:fixed; inset:0; width:100%; height:100%; z-index:45; pointer-events:none; display:none; }
+  .xmas #snow { display:block; }
+  #garland { position:fixed; top:0; left:0; right:0; height:26px; z-index:40; pointer-events:none; display:none; justify-content:space-around; }
+  .xmas #garland { display:flex; }
+  #garland::before { content:""; position:absolute; left:0; right:0; top:3px; height:2px; background:#2d5a3d; opacity:.8; }
+  #garland i { position:relative; width:9px; height:14px; margin-top:4px; border-radius:50% 50% 50% 50% / 38% 38% 62% 62%; background:var(--c); box-shadow:0 0 9px 2px var(--c); animation:twinkle 1.8s ease-in-out infinite; animation-delay:var(--d); }
+  #garland i:nth-child(even) { margin-top:1px; }
+  #garland i::before { content:""; position:absolute; left:2px; top:-4px; width:5px; height:5px; background:#2d5a3d; border-radius:2px; }
+  @keyframes twinkle { 50% { opacity:.45; box-shadow:0 0 3px 0 var(--c); } }
+  .xmasBtn[aria-pressed="true"] { color:#3ecf7a; }
+  .xmasFloat { right:60px; }
+  .xmas .themeFloat { top:28px; }
+  .xmas .side-top { padding-top:24px; }
+  .xmas .chat-head { padding-top:22px; }
+
   /* Controller */
   .pad :focus-visible { outline:3px solid #5fd4ff; outline-offset:2px; }
   #keys { position:fixed; z-index:200; left:50%; bottom:12px; transform:translateX(-50%); width:min(680px,96%); display:grid; grid-template-columns:repeat(10,1fr); gap:6px; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); animation:pop .3s ease; }
@@ -236,12 +298,15 @@
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="garland" aria-hidden="true"></div>
 <div id="message" role="status"></div>
 
 <div id="auth" class="auth">
   <section class="hero">
     <div class="brand"><div class="logo">B</div>BlueChat</div>
     <h1>Chat with anyone,<br>share anything.</h1>
+    <p class="xmasOnly xmasNote">🎄 Merry Christmas!</p>
     <ul>
       <li><span data-icon="send"></span>Private chats and group chats</li>
       <li><span data-icon="attach"></span>Send links, pictures and files</li>
@@ -278,6 +343,7 @@
       <button id="lockBtn" class="btn ghost block">Log out of admin</button>
     </template>
   </div>
+  <button class="icon themeFloat xmasBtn xmasFloat" aria-label="Christmas decorations" title="Christmas decorations" data-icon="tree"></button>
   <button class="icon themeFloat themeBtn" aria-label="Switch light or dark theme" data-icon="moon"></button>
 </div>
 
@@ -302,6 +368,8 @@
     <div class="me">
       <span id="meAvatar"></span>
       <div><strong id="who"></strong><span class="muted">Online</span></div>
+      <button id="profileBtn" class="icon" aria-label="Edit your profile" title="Your profile" data-icon="user"></button>
+      <button class="icon xmasBtn" aria-label="Christmas decorations" title="Christmas decorations" data-icon="tree"></button>
       <button id="bellBtn" class="icon" aria-label="Notification settings" title="Notifications" data-icon="bellOff"></button>
       <button class="icon themeBtn" aria-label="Switch light or dark theme" data-icon="moon"></button>
       <button id="logoutBtn" class="icon" aria-label="Log out" title="Log out" data-icon="logout"></button>
@@ -313,6 +381,7 @@
       <div class="logo">B</div>
       <h2>Your messages</h2>
       <p class="muted">Pick a chat on the left, or start a new one.</p>
+      <p class="xmasOnly xmasNote">🎄 Happy holidays!</p>
       <button id="emptyNew" class="btn">New chat</button>
     </div>
 
@@ -375,6 +444,43 @@
   <button id="closeNew" class="btn ghost block">Cancel</button>
 </dialog>
 
+<dialog id="profileDialog" class="pcard">
+  <div id="pBanner" class="banner-art"></div>
+  <div class="pbody">
+    <span id="pAvatar"></span>
+    <h2><span id="pName"></span><span id="pPron" class="pron"></span></h2>
+    <span id="pStatus" class="pstatus" hidden></span>
+    <div id="pBio" class="pbio"></div>
+    <div class="actions">
+      <button id="pEdit" class="btn" hidden>Edit profile</button>
+      <button id="pMessage" class="btn" hidden>Message</button>
+      <button id="pClose" class="btn ghost">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="editProfile" class="tall">
+  <h2>Your profile</h2>
+  <div id="eBanner" class="banner-art" style="margin-top:12px"></div>
+  <div class="preview"><span id="ePreview"></span><strong id="eName"></strong></div>
+  <label for="eEmoji">Picture (one emoji, or leave empty for your letter)</label>
+  <input class="field" id="eEmoji" placeholder="😎" maxlength="16" autocomplete="off">
+  <label>Picture colour</label>
+  <div id="eColors" class="swatches"></div>
+  <label>Banner colour</label>
+  <div id="eBanners" class="swatches"></div>
+  <div class="row2">
+    <div><label for="eStatus">Status</label><input class="field" id="eStatus" placeholder="Playing Minecraft" maxlength="40" autocomplete="off"></div>
+    <div><label for="ePron">Pronouns</label><input class="field" id="ePron" placeholder="optional" maxlength="20" autocomplete="off"></div>
+  </div>
+  <label for="eBio">About me <span id="eCount" class="tiny-count"></span></label>
+  <textarea class="field" id="eBio" maxlength="190" placeholder="Tell people a bit about you"></textarea>
+  <div class="btns">
+    <button id="eCancel" class="btn ghost">Cancel</button>
+    <button id="eSave" class="btn">Save</button>
+  </div>
+</dialog>
+
 <dialog id="lightbox">
   <img id="lightImg" alt="">
   <button id="closeLight" class="btn ghost small">Close</button>
@@ -416,6 +522,8 @@ const ICONS = {
   file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
   bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  tree: '<path d="M12 2l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><line x1="12" y1="17" x2="12" y2="22"/>',
   bellOff: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',
 };
 const icon = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -470,11 +578,16 @@ const dayLabel = (t) => daysAgo(t) === 0 ? 'Today' : daysAgo(t) === 1 ? 'Yesterd
 const shortTime = (t) => daysAgo(t) === 0 ? clock(t) : daysAgo(t) === 1 ? 'Yesterday'
   : new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' });
 
-function avatar(name, group, extra) {
-  let hue = 0;
-  for (const ch of name) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  const el = make('div', (name[0] || '?').toUpperCase(), 'avatar' + (group ? ' group' : '') + (extra ? ' ' + extra : ''));
-  el.style.background = `linear-gradient(135deg, hsl(${hue} 70% 52%), hsl(${(hue + 45) % 360} 70% 40%))`;
+let mine = null; // my own full profile
+let profiles = {}; // name -> { emoji, color, status } for people in my chats
+const autoHue = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const paint = (hue) => `linear-gradient(135deg, hsl(${hue} 70% 52%), hsl(${(hue + 45) % 360} 70% 40%))`;
+function avatar(name, group, extra, look) {
+  const p = group ? {} : look || profiles[name] || {};
+  const hue = p.color ?? autoHue(name);
+  const el = make('div', p.emoji || (name[0] || '?').toUpperCase(), 'avatar' + (group ? ' group' : '') + (p.emoji ? ' emoji' : '') + (extra ? ' ' + extra : ''));
+  el.style.background = paint(hue);
+  if (!group) el.dataset.user = name;
   return el;
 }
 
@@ -814,6 +927,9 @@ function clearChat() {
   $('chatText').value = '';
   $('search').value = '';
   chats = [];
+  profiles = {};
+  mine = null;
+  $('meAvatar').dataset.sig = '';
   unreadTotal = 0;
   seeded = false;
   lastSeen.clear();
@@ -853,7 +969,7 @@ function message(m, first, last, isNew) {
     const sender = make('span', m.from, 'sender');
     let hue = 0;
     for (const ch of m.from) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-    sender.style.color = `hsl(${hue} 80% 65%)`;
+    sender.style.color = `hsl(${profiles[m.from]?.color ?? hue} 80% 65%)`;
     bubble.append(sender);
   }
   if (m.file) {
@@ -925,7 +1041,7 @@ function draw(messages, first) {
 }
 
 function drawMembers(result) {
-  const text = result.members.join(',');
+  const text = result.members.join(',') + JSON.stringify(result.profiles);
   if (text === shownMembers) return;
   shownMembers = text;
   $('memberList').replaceChildren(...result.members.map((name) => {
@@ -948,15 +1064,19 @@ async function loadChat() {
   }
   if (asked !== JSON.stringify(target)) return;
   myName = result.you;
+  profiles = { ...profiles, ...result.profiles };
   const group = !!target.group;
+  const theirs = group ? null : profiles[result.name];
   $('chatTitle').textContent = result.name;
-  $('members').textContent = group ? result.members.join(', ') : 'Private chat';
+  $('members').textContent = group ? result.members.join(', ') : theirs?.status || 'Private chat';
   $('infoName').textContent = result.name;
-  $('infoSub').textContent = group ? result.members.length + ' members' : 'Private chat';
+  $('infoSub').textContent = group ? result.members.length + ' members' : theirs?.status || 'Private chat';
+  $('headAvatar').replaceChildren(avatar(result.name, group));
+  $('infoAvatar').replaceChildren(avatar(result.name, group, 'big'));
   $('groupTools').hidden = !group;
   renderMute();
   if (group) drawMembers(result);
-  const latest = asked + JSON.stringify(result.messages.map((m) => [m.id, m.text, m.edited]));
+  const latest = asked + JSON.stringify(result.profiles) + JSON.stringify(result.messages.map((m) => [m.id, m.text, m.edited]));
   if (latest === shown) return; // nothing new, so don't redraw
   const first = !shown.startsWith(asked);
   shown = latest;
@@ -996,9 +1116,12 @@ async function refresh() {
   const me = await api('me');
   myName = me.username;
   muted = new Set(me.muted || []);
-  if ($('who').textContent !== me.username) {
-    $('who').textContent = me.username;
-    $('meAvatar').replaceChildren(avatar(me.username));
+  profiles = { ...profiles, ...me.profiles };
+  mine = me.mine;
+  $('who').textContent = me.username;
+  if (mine.status !== undefined && $('meAvatar').dataset.sig !== JSON.stringify(me.profiles[me.username] || {}) + me.username) {
+    $('meAvatar').dataset.sig = JSON.stringify(me.profiles[me.username] || {}) + me.username;
+    $('meAvatar').replaceChildren(avatar(me.username, false, '', me.profiles[me.username] || {}));
   }
   const latest = JSON.stringify(me);
   if (latest !== chatList) showChats(me.chats);
@@ -1166,6 +1289,84 @@ onClick('leaveBtn', async () => {
 });
 $('search').oninput = renderChats;
 
+// ---------- Profiles ----------
+const HUES = [0, 20, 40, 140, 170, 200, 220, 255, 285, 320];
+const pdlg = $('profileDialog'), edlg = $('editProfile');
+
+async function showProfile(name) {
+  const p = await api('profile', { username: name });
+  const me = p.username === myName;
+  $('pBanner').style.background = p.banner === null ? 'var(--grad)' : paint(p.banner);
+  $('pAvatar').replaceChildren(avatar(p.username, false, 'big', p));
+  $('pName').textContent = p.username;
+  $('pPron').textContent = p.pronouns;
+  $('pStatus').textContent = p.status;
+  $('pStatus').hidden = !p.status;
+  $('pBio').textContent = p.bio || (me ? 'You have not written anything about yourself yet.' : 'No bio yet.');
+  $('pBio').classList.toggle('none', !p.bio);
+  $('pEdit').hidden = !me;
+  $('pMessage').hidden = me;
+  $('pMessage').onclick = async () => { pdlg.close(); try { await openChat({ with: p.username }); } catch (e) { toast(e.message); } };
+  if (!pdlg.open) pdlg.showModal();
+}
+$('pClose').onclick = () => pdlg.close();
+pdlg.onclick = (e) => { if (e.target === pdlg) pdlg.close(); };
+$('pEdit').onclick = () => { pdlg.close(); openEdit(); };
+onClick('profileBtn', () => myName ? showProfile(myName) : null);
+// Any picture of a person opens their profile (the chat list rows open the chat instead)
+document.addEventListener('click', (e) => {
+  const el = e.target.closest?.('.avatar[data-user]');
+  if (!el || el.closest('.chat-row')) return;
+  showProfile(el.dataset.user).catch((error) => toast(error.message));
+});
+
+let draft = null;
+function drawEdit() {
+  const hue = draft.color ?? autoHue(myName);
+  $('eBanner').style.background = draft.banner === null ? 'var(--grad)' : paint(draft.banner);
+  $('ePreview').replaceChildren(avatar(myName, false, 'big', draft));
+  $('ePreview').firstChild.removeAttribute('data-user');
+  $('eName').textContent = myName;
+  $('eCount').textContent = $('eBio').value.length + '/190';
+  for (const [box, key] of [[$('eColors'), 'color'], [$('eBanners'), 'banner']])
+    for (const b of box.children) b.setAttribute('aria-pressed', String((b.dataset.hue === '' ? null : Number(b.dataset.hue)) === draft[key]));
+  void hue;
+}
+function swatches(box, key) {
+  const make1 = (hue) => {
+    const b = make('button', hue === null ? 'Auto' : '', 'swatch' + (hue === null ? ' auto' : ''));
+    b.type = 'button';
+    b.dataset.hue = hue === null ? '' : String(hue);
+    b.setAttribute('aria-label', hue === null ? 'Automatic colour' : 'Colour ' + hue);
+    if (hue !== null) b.style.background = paint(hue);
+    b.onclick = () => { draft[key] = hue; drawEdit(); };
+    return b;
+  };
+  box.replaceChildren(...[null, ...HUES].map(make1));
+}
+function openEdit() {
+  draft = { emoji: mine.emoji, color: mine.color, banner: mine.banner };
+  $('eEmoji').value = mine.emoji;
+  $('eStatus').value = mine.status;
+  $('ePron').value = mine.pronouns;
+  $('eBio').value = mine.bio;
+  swatches($('eColors'), 'color');
+  swatches($('eBanners'), 'banner');
+  drawEdit();
+  edlg.showModal();
+}
+$('eEmoji').oninput = () => { const v = $('eEmoji').value.trim(); draft.emoji = [...v].length <= 8 ? v : ''; drawEdit(); };
+$('eBio').oninput = drawEdit;
+$('eCancel').onclick = () => edlg.close();
+edlg.onclick = (e) => { if (e.target === edlg) edlg.close(); };
+onClick('eSave', async () => {
+  await api('setProfile', { emoji: $('eEmoji').value.trim(), color: draft.color, banner: draft.banner, status: $('eStatus').value, pronouns: $('ePron').value, bio: $('eBio').value });
+  edlg.close();
+  chatList = ''; shown = '';
+  await refresh();
+  toast('Profile saved');
+});
+
 // ---------- Login and admin ----------
 let mode = 'login';
 function setMode(next) {
@@ -1258,6 +1459,61 @@ new MutationObserver(() => {
   clearTimeout(timer);
   timer = setTimeout(() => toast(''), 3500);
 }).observe($('message'), { childList: true });
+
+// ---------- Christmas ----------
+const xmasStore = {
+  get() { try { return localStorage.getItem('bluechat-xmas'); } catch { return null; } },
+  set(v) { try { localStorage.setItem('bluechat-xmas', v); } catch { /* storage blocked */ } },
+};
+let xmasOn = xmasStore.get() !== 'off';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const snowCanvas = $('snow'), brush = snowCanvas.getContext('2d');
+let flakes = [], snowing = false, lightTheme = false, frame = 0;
+
+function buildGarland() {
+  const colors = ['#ff4d4d', '#ffd24d', '#46e08a', '#4da6ff'];
+  const count = Math.max(6, Math.round(innerWidth / 44));
+  $('garland').replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const bulb = document.createElement('i');
+    bulb.style.setProperty('--c', colors[i % colors.length]);
+    bulb.style.setProperty('--d', (i % 5) * 0.35 + 's');
+    return bulb;
+  }));
+}
+function sizeSnow() {
+  snowCanvas.width = innerWidth;
+  snowCanvas.height = innerHeight;
+  const want = Math.min(90, Math.round(innerWidth / 14));
+  while (flakes.length < want) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.6, v: 0.4 + Math.random() * 1.1, p: Math.random() * 6.3 });
+  flakes.length = want;
+}
+function snowTick() {
+  if (!snowing) return;
+  if (frame++ % 60 === 0) lightTheme = getComputedStyle(document.documentElement).colorScheme === 'light';
+  brush.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  brush.fillStyle = lightTheme ? 'rgba(120,160,225,.85)' : 'rgba(255,255,255,.88)';
+  for (const f of flakes) {
+    f.y += f.v; f.p += 0.02; f.x += Math.sin(f.p) * 0.45;
+    if (f.y > snowCanvas.height + 4) { f.y = -4; f.x = Math.random() * snowCanvas.width; }
+    brush.beginPath(); brush.arc(f.x, f.y, f.r, 0, 6.283); brush.fill();
+  }
+  requestAnimationFrame(snowTick);
+}
+function setXmas(on, remember) {
+  xmasOn = on;
+  if (remember) xmasStore.set(on ? 'on' : 'off');
+  document.body.classList.toggle('xmas', on);
+  for (const b of document.querySelectorAll('.xmasBtn')) b.setAttribute('aria-pressed', String(on));
+  const start = on && !calm.matches;
+  if (on) { buildGarland(); sizeSnow(); }
+  if (start && !snowing) { snowing = true; requestAnimationFrame(snowTick); }
+  if (!start) { snowing = false; brush.clearRect(0, 0, snowCanvas.width, snowCanvas.height); }
+}
+for (const b of document.querySelectorAll('.xmasBtn')) b.onclick = () => setXmas(!xmasOn, true);
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (xmasOn) { buildGarland(); sizeSnow(); } }, 150); });
+calm.addEventListener?.('change', () => setXmas(xmasOn, false));
+setXmas(xmasOn, false);
 
 // ---------- Controller support ----------
 const hasPad = () => [...navigator.getGamepads()].some(Boolean);
