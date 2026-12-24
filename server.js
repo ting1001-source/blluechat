@@ -3,6 +3,11 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+// Only link previews need these three. If a host lacks one, previews are switched off instead of the whole app failing to start
+const optional = (name) => { try { return require(name); } catch { return null; } };
+const https = optional('https');
+const dns = optional('dns');
+const net = optional('net');
 
 // Online hosts set PORT; at home the server stays private to this computer
 const PORT = process.env.PORT || 3001;
@@ -43,6 +48,7 @@ db.groups ||= [];
 db.files ||= {};
 db.sessions ||= {}; // sha256(token) -> { user, time }, kept so restarts do not log everyone out
 db.push ||= {};
+db.timers ||= {}; // chat key -> seconds after which its messages disappear
 db.push.subs ||= {}; // username -> [{ endpoint, p256dh, auth }]: phones and browsers to notify
 
 function save() {
@@ -129,10 +135,16 @@ function myGroup(body, name) {
 
 const imageType = (name) => IMAGES[path.extname(name).slice(1).toLowerCase()];
 
+const AUDIO = { webm: 'audio/webm', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac' };
+const audioType = (name) => AUDIO[path.extname(name).slice(1).toLowerCase()];
+
 function fileInfo(id) {
   const f = db.files[id];
-  return f && { id, name: f.name, size: f.size, image: !!imageType(f.name) };
+  return f && { id, name: f.name, size: f.size, image: !!imageType(f.name), audio: !!audioType(f.name) };
 }
+
+// Short plain-text description of a message (chat list, notifications, reply quotes)
+const describe = (m) => m.text || (m.voice ? '🎤 Voice message' : m.poll ? '📊 ' + m.poll.question : m.file ? '📎 ' + (db.files[m.file]?.name || 'File') : '');
 
 function removeFile(id) {
   try { fs.unlinkSync(path.join(UPLOAD_DIR, id)); } catch { /* already gone */ }
@@ -141,6 +153,7 @@ function removeFile(id) {
 
 function dropMessage(message) {
   db.messages.splice(db.messages.indexOf(message), 1);
+  previewImages.delete(message.id);
   if (message.file && db.files[message.file]) removeFile(message.file);
 }
 
@@ -282,15 +295,16 @@ function pushMessage(message) {
   try {
     const group = message.group && db.groups.find((g) => g.id === message.group);
     const people = group ? group.members.filter((m) => m !== message.from) : [message.to];
-    const text = message.text || (message.file ? '📎 ' + (db.files[message.file]?.name || 'File') : '');
+    const text = describe(message);
     for (const user of people) {
       const subs = ownSubs(user);
       const account = Object.hasOwn(db.users, user) && db.users[user];
       if (!subs.length || !account || account.banned) continue;
       const key = chatKey(message, user);
-      if ((account.muted || []).includes(key)) continue;
+      const mentioned = (message.mentions || []).includes(user);
+      if ((account.muted || []).includes(key) && !mentioned) continue; // a mention gets through a muted chat
       const payload = {
-        title: group ? `${message.from} in ${group.name}` : message.from,
+        title: mentioned ? `${message.from} mentioned you${group ? ' in ' + group.name : ''}` : group ? `${message.from} in ${group.name}` : message.from,
         body: text.slice(0, 120),
         tag: key,
         open: group ? { group: group.id } : { with: message.from },
@@ -324,6 +338,135 @@ const looks = (names) => {
   return out;
 };
 
+// ---------- Link previews ----------
+// The server fetches the page (never the browser), only from public internet addresses:
+// private, loopback and link-local addresses are refused, on every redirect too.
+const ALLOW_LOCAL_PREVIEW = process.env.ALLOW_LOCAL_PREVIEW === '1'; // for automated tests only
+const previewImages = new Map(); // message id -> { type, body }, kept in memory only
+function privateIp(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
+      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+  }
+  const x = String(ip).toLowerCase();
+  return x === '::' || x === '::1' || x.startsWith('::ffff:') || /^f[cdef]/.test(x) || /^fe[89ab]/.test(x) || x.startsWith('2001:db8') || x.startsWith('64:ff9b');
+}
+function safeLookup(host, options, cb) {
+  if (typeof options === 'function') { cb = options; options = {}; }
+  dns.lookup(host, { all: true }, (error, list) => {
+    if (error) return cb(error);
+    const ok = ALLOW_LOCAL_PREVIEW ? list : list.filter((a) => !privateIp(a.address));
+    if (!ok.length) return cb(new Error('Blocked address'));
+    if (options && options.all) return cb(null, ok);
+    cb(null, ok[0].address, ok[0].family);
+  });
+}
+function fetchLimited(address, { max, accept, hops = 3 }) {
+  return new Promise((resolve, reject) => {
+    let u;
+    try { u = new URL(address); } catch { return reject(new Error('bad address')); }
+    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return reject(new Error('bad address'));
+    const port = u.port || (u.protocol === 'https:' ? '443' : '80');
+    if (!ALLOW_LOCAL_PREVIEW && port !== '80' && port !== '443') return reject(new Error('blocked port'));
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    if (net.isIP(host) && !ALLOW_LOCAL_PREVIEW && privateIp(host)) return reject(new Error('blocked address'));
+    const request = (u.protocol === 'https:' ? https : http).request({
+      protocol: u.protocol, hostname: host, port, path: u.pathname + u.search, method: 'GET', lookup: safeLookup, timeout: 5000,
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BlueChatPreview/1.0)', Accept: accept, 'Accept-Language': 'en' },
+    }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        res.resume();
+        clearTimeout(hard);
+        if (hops <= 0) return reject(new Error('too many redirects'));
+        let next;
+        try { next = new URL(res.headers.location, u).href; } catch { return reject(new Error('bad redirect')); }
+        return fetchLimited(next, { max, accept, hops: hops - 1 }).then(resolve, reject);
+      }
+      if (res.statusCode !== 200) { res.resume(); clearTimeout(hard); return reject(new Error('status ' + res.statusCode)); }
+      const type = String(res.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      const chunks = [];
+      let size = 0, done = false;
+      const finish = (cut) => { if (done) return; done = true; clearTimeout(hard); resolve({ type, body: Buffer.concat(chunks).subarray(0, max), cut, url: u.href }); };
+      res.on('data', (c) => { size += c.length; chunks.push(c); if (size >= max) { finish(true); res.destroy(); } });
+      res.on('end', () => finish(false));
+      res.on('error', (e) => { if (!done) { done = true; clearTimeout(hard); reject(e); } });
+    });
+    const hard = setTimeout(() => request.destroy(new Error('too slow')), 8000); // overall limit
+    request.on('timeout', () => request.destroy(new Error('timeout')));
+    request.on('error', (e) => { clearTimeout(hard); reject(e); });
+    request.end();
+  });
+}
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const unescapeHtml = (t) => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+  if (e[0] === '#') { const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ''; }
+  return Object.hasOwn(ENTITIES, e.toLowerCase()) ? ENTITIES[e.toLowerCase()] : m;
+});
+function parsePage(html, base) {
+  const meta = {};
+  for (const tag of html.matchAll(/<meta\s+([^>]*?)\/?>/gi)) {
+    const attrs = {};
+    for (const a of tag[1].matchAll(/([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? '';
+    const key = String(attrs.property || attrs.name || '').toLowerCase();
+    if (key && attrs.content && !(key in meta)) meta[key] = attrs.content;
+  }
+  const pageTitle = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
+  const tidy = (t, max) => clean(unescapeHtml(String(t || '')), max);
+  const title = tidy(meta['og:title'] || meta['twitter:title'] || pageTitle, 120);
+  const description = tidy(meta['og:description'] || meta['twitter:description'] || meta.description, 220);
+  if (!title && !description) return null;
+  let image = null;
+  try {
+    const found = new URL(unescapeHtml(meta['og:image'] || meta['twitter:image'] || ''), base);
+    if (['http:', 'https:'].includes(found.protocol)) image = found.href;
+  } catch { /* no picture */ }
+  return { title, description, site: tidy(meta['og:site_name'], 40) || new URL(base).hostname.replace(/^www\./, ''), image };
+}
+async function loadPreviewImage(id, address) {
+  const pic = await fetchLimited(address, { max: 600000, accept: 'image/*' });
+  if (pic.cut || !/^image\/(png|jpeg|gif|webp)$/.test(pic.type)) return null;
+  if (previewImages.size >= 100) previewImages.delete(previewImages.keys().next().value);
+  const entry = { type: pic.type, body: pic.body };
+  previewImages.set(id, entry);
+  return entry;
+}
+let previewing = 0;
+async function attachPreview(message) {
+  if (!https || !dns || !net) return; // not available on this host
+  const found = /https?:\/\/[^\s<>"']+/i.exec(message.text || '');
+  if (!found || previewing >= 4) return;
+  const link = found[0].replace(/[.,!?;:)\]]+$/, '');
+  previewing++;
+  try {
+    const page = await fetchLimited(link, { max: 300000, accept: 'text/html,application/xhtml+xml' });
+    if (!/html/.test(page.type)) return;
+    const info = parsePage(page.body.toString('utf8'), page.url);
+    if (!info) return;
+    let image = false;
+    if (info.image) {
+      try { image = !!(await loadPreviewImage(message.id, info.image)); } catch { /* the text preview is still useful */ }
+    }
+    if (!db.messages.includes(message)) { previewImages.delete(message.id); return; }
+    // imageUrl stays on the server: it lets the picture be fetched again after a restart
+    message.preview = { url: link, title: info.title, description: info.description, site: info.site, image, ...(image ? { imageUrl: info.image } : {}) };
+    save();
+  } catch { /* no preview for this link */ } finally { previewing--; }
+}
+function makePoll(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) fail('Bad poll');
+  const question = clean(p.question, 120);
+  if (!question) fail('Ask a question');
+  const seen = new Set(), options = [];
+  for (const o of Array.isArray(p.options) ? p.options : []) {
+    const text = clean(o, 60);
+    if (text && !seen.has(text.toLowerCase())) { seen.add(text.toLowerCase()); options.push({ text, votes: [] }); }
+  }
+  if (options.length < 2) fail('A poll needs at least 2 different options');
+  if (options.length > 6) fail('A poll can have up to 6 options');
+  return { question, options, multi: !!p.multi, closed: false };
+}
+
 // ---------- Presence, typing and reactions ----------
 // Who is online and who is typing only lives in memory (it is meaningless after a restart).
 // The "last seen" time is also written to the user record, at most once every 5 minutes.
@@ -355,18 +498,83 @@ function whoIsTyping(key, me) {
 function visibleMessage(id, name) {
   const m = db.messages.find((x) => x.id === id) || fail('Message not found');
   const ok = m.group ? db.groups.find((g) => g.id === m.group)?.members.includes(name) : m.from === name || m.to === name;
-  if (!ok) fail('Message not found');
+  if (!ok || m.system) fail('Message not found');
   return m;
 }
 const sameTalk = (a, b) => a.group ? a.group === b.group : !b.group && [a.from, a.to].sort().join() === [b.from, b.to].sort().join();
 
+// ---------- Posting, notices, mentions, timers ----------
+const TIMERS = { 3600: '1 hour', 86400: '1 day', 604800: '1 week' };
+const keyOfMessage = (m) => (m.group ? 'g:' + m.group : 'd:' + [m.from, m.to].sort().join('|'));
+const ownerOf = (g) => g.owner && g.members.includes(g.owner) ? g.owner : g.members[0];
+function findMentions(text, from, people) {
+  const out = new Set();
+  for (const m of String(text).matchAll(/@([A-Za-z0-9_]{3,20})/g)) {
+    const real = people.find((p) => p.toLowerCase() === m[1].toLowerCase());
+    if (real && real !== from) out.add(real);
+  }
+  return [...out];
+}
+// Adds a message to the chat, keeps the latest 200 and saves
+function post(message, quiet) {
+  const seconds = db.timers[keyOfMessage(message)];
+  if (seconds && !message.system) message.expires = Date.now() + seconds * 1000;
+  db.messages.push(message);
+  const talk = db.messages.filter((m) => sameTalk(m, message));
+  // Pinned messages are never the ones that get trimmed
+  const oldest = talk.find((m) => !m.pinned);
+  if (talk.length > 200 && oldest) dropMessage(oldest);
+  save();
+  if (!quiet) {
+    pushMessage(message);
+    if (message.text) attachPreview(message).catch(() => {});
+  }
+}
+// A grey notice in the chat, such as "amy renamed the group"
+function say(body, from, text) {
+  const message = { id: crypto.randomUUID(), from, text, time: new Date().toISOString(), system: true };
+  if (body.group) {
+    const g = db.groups.find((x) => x.id === body.group);
+    if (!g) return;
+    message.group = g.id;
+    message.readBy = [...g.members];
+  } else { message.to = body.with; message.read = true; }
+  post(message, true);
+}
+function purgeExpired() {
+  const now = Date.now();
+  const gone = db.messages.filter((m) => m.expires && m.expires <= now && !m.pinned);
+  if (!gone.length) return;
+  for (const m of gone) dropMessage(m);
+  save();
+}
+setInterval(purgeExpired, 20000).unref?.();
+purgeExpired();
+function copyUpload(id, owner) {
+  const f = (Object.hasOwn(db.files, id) && db.files[id]) || fail('The file is gone');
+  if (Object.values(db.files).reduce((sum, x) => sum + x.size, 0) + f.size > MAX_STORAGE) fail('The server is out of file space');
+  const copy = crypto.randomUUID();
+  try { fs.copyFileSync(path.join(UPLOAD_DIR, id), path.join(UPLOAD_DIR, copy)); } catch { fail('The file is gone'); }
+  db.files[copy] = { name: f.name, size: f.size, owner, used: true, time: new Date().toISOString() };
+  return copy;
+}
+
+let signups = [];
+const loginMisses = new Map(); // lower-case name -> times of recent wrong passwords
+
 // ---------- Actions ----------
 const actions = {
   register({ username, password }) {
+    // Stops scripts from filling the database with accounts
+    const now = Date.now();
+    signups = signups.filter((t) => now - t < 60000);
+    if (signups.length >= 20) fail('Too many new accounts right now. Try again in a minute');
+    if (Object.keys(db.users).length >= 5000) fail('This server is full');
     if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(username) || username === '__proto__' || username.toUpperCase() === 'ADMIN')
       fail('Username: 3-20 letters, numbers or _');
     if (typeof password !== 'string' || !password) fail('Password is required');
     if (Object.hasOwn(db.users, username)) fail('Username already taken');
+    signups.push(now);
     const salt = crypto.randomBytes(16).toString('hex');
     db.users[username] = { salt, hash: hash(password, salt) };
     save();
@@ -375,9 +583,18 @@ const actions = {
 
   login({ username, password }) {
     const name = String(username);
+    // 5 wrong passwords for one account pause logging in to it for a minute
+    const now = Date.now();
+    const misses = (loginMisses.get(name.toLowerCase()) || []).filter((t) => now - t < 60000);
+    if (misses.length >= 5) fail('Too many wrong tries. Wait a minute');
     const user = Object.hasOwn(db.users, name) ? db.users[name] : null;
-    if (!user || hash(String(password), user.salt) !== user.hash)
+    if (!user || hash(String(password), user.salt) !== user.hash) {
+      misses.push(now);
+      loginMisses.set(name.toLowerCase().slice(0, 40), misses);
+      if (loginMisses.size > 5000) loginMisses.delete(loginMisses.keys().next().value);
       fail('Wrong username or password');
+    }
+    loginMisses.delete(name.toLowerCase());
     if (user.banned) fail('This account is banned');
     return login(name);
   },
@@ -390,23 +607,24 @@ const actions = {
   me(body) {
     const username = currentUser(body);
     touch(username);
+    purgeExpired();
     const chats = new Map(); // chat key -> { name, group?, unread, last }
     for (const g of db.groups)
-      if (g.members.includes(username)) chats.set('g:' + g.id, { name: g.name, group: g.id, created: g.created || '', unread: 0, last: null });
+      if (g.members.includes(username)) chats.set('g:' + g.id, { name: g.name, group: g.id, created: g.created || '', unread: 0, last: null, emoji: g.emoji || '', color: hueOf(g.color) });
     for (const m of db.messages) {
       let chat;
       if (m.group) {
         chat = chats.get('g:' + m.group);
         if (!chat) continue;
-        if (!m.readBy.includes(username)) chat.unread++;
+        if (!m.readBy.includes(username)) { chat.unread++; if (m.mentions?.includes(username)) chat.mention = true; }
       } else if (m.from === username || m.to === username) {
         const other = m.from === username ? m.to : m.from;
         if (!chats.has('u:' + other)) chats.set('u:' + other, { name: other, unread: 0, last: null, online: isOnline(other) });
         chat = chats.get('u:' + other);
-        if (m.to === username && !m.read) chat.unread++;
+        if (m.to === username && !m.read) { chat.unread++; if (m.mentions?.includes(username)) chat.mention = true; }
       } else continue;
-      const text = m.text || (m.file ? '📎 ' + (db.files[m.file]?.name || 'File') : '');
-      chat.last = { text: text.slice(0, 80), from: m.from, time: m.time };
+      const text = describe(m);
+      chat.last = { text: text.slice(0, 80), from: m.from, time: m.time, ...(m.system ? { system: true } : {}) };
     }
     // Newest conversation first
     const sorted = [...chats.values()].sort((a, b) =>
@@ -430,53 +648,65 @@ const actions = {
       message.to = body.with;
       message.read = false;
     }
+    if (body.poll !== undefined) {
+      if (text || body.fileId) fail('A poll cannot also have text or a file');
+      message.poll = makePoll(body.poll);
+    }
     if (body.fileId) {
       const f = db.files[body.fileId];
       if (!f || f.owner !== from || f.used) fail('The upload expired. Attach the file again');
+      if (body.voice !== undefined) {
+        if (!audioType(f.name)) fail('Voice messages need an audio recording');
+        const seconds = Number(body.voice);
+        if (!(seconds >= 1 && seconds <= 600)) fail('Voice messages can be up to 10 minutes');
+        message.voice = Math.round(seconds);
+      }
       f.used = true;
       message.file = body.fileId;
     }
-    if (!text && !message.file) fail('Type a message or attach a file');
+    if (!text && !message.file && !message.poll) fail('Type a message or attach a file');
     if (typeof body.replyTo === 'string') {
       const quoted = db.messages.find((x) => x.id === body.replyTo);
       // Quote a message from this same conversation only; if it is gone, send normally
       if (quoted && sameTalk(quoted, message))
-        message.reply = { id: quoted.id, from: quoted.from, text: (quoted.text || (quoted.file ? '📎 ' + (db.files[quoted.file]?.name || 'File') : '')).slice(0, 100) };
+        message.reply = { id: quoted.id, from: quoted.from, text: describe(quoted).slice(0, 100) };
     }
     typing.get(talkKey(from, body))?.delete(from);
-    db.messages.push(message);
-    // Keep the latest 200 messages of each conversation
-    const talk = db.messages.filter((m) => message.group
-      ? m.group === message.group
-      : !m.group && [m.from, m.to].includes(from) && [m.from, m.to].includes(message.to));
-    if (talk.length > 200) dropMessage(talk[0]);
-    save();
-    pushMessage(message);
+    const mentions = findMentions(text, from, message.group ? db.groups.find((g) => g.id === message.group).members : [message.to]);
+    if (mentions.length) message.mentions = mentions;
+    post(message);
     return {};
   },
 
   chat(body) {
     const name = currentUser(body);
     touch(name);
+    purgeExpired();
     let talk, reply;
     if (body.group) {
       const group = myGroup(body, name);
       talk = db.messages.filter((m) => m.group === group.id);
       if (!body.peek) for (const m of talk) if (!m.readBy.includes(name)) { m.readBy.push(name); m.changed = true; }
-      reply = { name: group.name, members: group.members, typing: whoIsTyping(talkKey(name, body), name), online: group.members.filter(isOnline) };
+      reply = { name: group.name, members: group.members, owner: ownerOf(group), emoji: group.emoji || '', color: hueOf(group.color), timer: db.timers['g:' + group.id] || 0, typing: whoIsTyping(talkKey(name, body), name), online: group.members.filter(isOnline) };
     } else {
       const other = String(body.with);
       findUser(other);
       if (other === name) fail('You cannot message yourself');
       talk = db.messages.filter((m) => !m.group && ((m.from === name && m.to === other) || (m.from === other && m.to === name)));
       if (!body.peek) for (const m of talk) if (m.to === name && !m.read) { m.read = true; m.changed = true; }
-      reply = { name: other, typing: whoIsTyping(talkKey(name, { with: other }), name), online: isOnline(other), lastSeen: lastSeen(other) };
+      reply = { name: other, timer: db.timers[talkKey(name, { with: other })] || 0, typing: whoIsTyping(talkKey(name, { with: other }), name), online: isOnline(other), lastSeen: lastSeen(other) };
     }
     if (talk.some((m) => m.changed)) {
       for (const m of talk) delete m.changed;
       save();
     }
-    return { ...reply, profiles: looks([name, ...(reply.members || [reply.name])]), you: name, messages: talk.map((m) => ({ ...m, file: m.file && fileInfo(m.file) })) };
+    const starred = new Set(db.users[name].stars || []);
+    return { ...reply, profiles: looks([name, ...(reply.members || [reply.name])]), you: name, messages: talk.map((m) => {
+      const out = { ...m, file: m.file && fileInfo(m.file) };
+      if (starred.has(m.id)) out.starred = true;
+      if (m.preview) { out.preview = { ...m.preview }; delete out.preview.imageUrl; }
+      return out;
+    }) };
   },
 
   createGroup(body) {
@@ -488,19 +718,60 @@ const actions = {
     if (members.length < 2) fail('Add at least one other person');
     if (members.length > MAX_MEMBERS) fail('Groups can have up to ' + MAX_MEMBERS + ' people');
     if (db.groups.filter((g) => g.members.includes(me)).length >= 20) fail('You are in too many groups');
-    const group = { id: crypto.randomUUID(), name, members, created: new Date().toISOString() };
+    const group = { id: crypto.randomUUID(), name, owner: me, members, created: new Date().toISOString() };
     db.groups.push(group);
     save();
     return { id: group.id };
   },
 
   addMember(body) {
-    const group = myGroup(body, currentUser(body));
+    const me = currentUser(body);
+    const group = myGroup(body, me);
     findUser(body.username);
     if (group.members.includes(body.username)) fail(body.username + ' is already in this group');
     if (group.members.length >= MAX_MEMBERS) fail('Groups can have up to ' + MAX_MEMBERS + ' people');
     group.members.push(body.username);
+    // Old messages are history to the newcomer, not 200 unread ones
+    for (const m of db.messages) if (m.group === group.id && !m.readBy.includes(body.username)) m.readBy.push(body.username);
     save();
+    say({ group: group.id }, me, `${me} added ${body.username}`);
+    return {};
+  },
+
+  editGroup(body) {
+    const me = currentUser(body);
+    const group = myGroup(body, me);
+    const notes = [];
+    if (body.name !== undefined) {
+      const name = String(body.name).trim();
+      if (!name || name.length > 30) fail('Group name must be 1 to 30 characters');
+      if (name !== group.name) { group.name = name; notes.push(`${me} renamed the group to "${name}"`); }
+    }
+    if (body.emoji !== undefined || body.color !== undefined) {
+      const emoji = clean(body.emoji, 16);
+      if (emoji && (letters(emoji) > 2 || /[A-Za-z0-9]/.test(emoji))) fail('Pick one emoji for the group picture');
+      const color = body.color === null || body.color === '' || body.color === undefined ? null : hueOf(Number(body.color));
+      if (body.color !== null && body.color !== '' && body.color !== undefined && color === null) fail('Bad colour');
+      if (emoji !== (group.emoji || '') || color !== hueOf(group.color)) {
+        group.emoji = emoji; group.color = color;
+        notes.push(`${me} changed the group picture`);
+      }
+    }
+    save();
+    for (const n of notes) say({ group: group.id }, me, n);
+    return {};
+  },
+
+  removeMember(body) {
+    const me = currentUser(body);
+    const group = myGroup(body, me);
+    if (ownerOf(group) !== me) fail('Only the person who made the group can remove people');
+    const who = String(body.username);
+    if (who === me) fail('Use Leave group to leave');
+    if (!group.members.includes(who)) fail(who + ' is not in this group');
+    group.members = group.members.filter((m) => m !== who);
+    save();
+    say({ group: group.id }, me, `${me} removed ${who}`);
     return {};
   },
 
@@ -511,8 +782,12 @@ const actions = {
     if (!group.members.length) {
       for (const m of db.messages.filter((m) => m.group === group.id)) dropMessage(m);
       db.groups.splice(db.groups.indexOf(group), 1);
+      delete db.timers['g:' + group.id];
+      save();
+    } else {
+      save();
+      say({ group: group.id }, me, `${me} left`);
     }
-    save();
     return {};
   },
 
@@ -566,6 +841,30 @@ const actions = {
     return {};
   },
 
+  vote(body) {
+    const name = currentUser(body);
+    const m = visibleMessage(body.id, name);
+    if (!m.poll) fail('This is not a poll');
+    if (m.poll.closed) fail('This poll is closed');
+    const index = Number(body.option);
+    const option = (Number.isInteger(index) && m.poll.options[index]) || fail('No such option');
+    const had = option.votes.includes(name);
+    if (!m.poll.multi) for (const o of m.poll.options) if (o !== option) o.votes = o.votes.filter((v) => v !== name);
+    option.votes = had ? option.votes.filter((v) => v !== name) : [...option.votes, name];
+    save();
+    return {};
+  },
+
+  closePoll(body) {
+    const name = currentUser(body);
+    const m = visibleMessage(body.id, name);
+    if (!m.poll) fail('This is not a poll');
+    if (m.from !== name) fail('Only the person who made the poll can close it');
+    m.poll.closed = true;
+    save();
+    return {};
+  },
+
   typing(body) {
     const name = currentUser(body);
     if (body.group) myGroup(body, name);
@@ -600,6 +899,120 @@ const actions = {
     return {};
   },
 
+  setTimer(body) {
+    const name = currentUser(body);
+    const seconds = Number(body.seconds);
+    if (seconds !== 0 && !Object.hasOwn(TIMERS, seconds)) fail('Pick a time from the list');
+    let key;
+    if (body.group) { myGroup(body, name); key = 'g:' + body.group; }
+    else { findUser(body.with); if (body.with === name) fail('You cannot message yourself'); key = talkKey(name, body); }
+    if (seconds) db.timers[key] = seconds; else delete db.timers[key];
+    save();
+    say(body, name, seconds ? `${name} made new messages disappear after ${TIMERS[seconds]}` : `${name} turned off disappearing messages`);
+    return {};
+  },
+
+  forward(body) {
+    const from = currentUser(body);
+    const src = visibleMessage(body.id, from);
+    if (src.poll) fail('Polls cannot be forwarded');
+    const message = { id: crypto.randomUUID(), from, text: src.text || '', time: new Date().toISOString(), fwd: src.fwd || src.from };
+    if (body.group) { message.group = myGroup(body, from).id; message.readBy = [from]; }
+    else {
+      findUser(body.with);
+      if (body.with === from) fail('You cannot message yourself');
+      message.to = body.with; message.read = false;
+    }
+    if (src.file) { message.file = copyUpload(src.file, from); if (src.voice) message.voice = src.voice; }
+    if (!message.text && !message.file) fail('Nothing to forward');
+    post(message);
+    return {};
+  },
+
+  star(body) {
+    const name = currentUser(body);
+    const m = visibleMessage(body.id, name);
+    const list = (db.users[name].stars ||= []);
+    const at = list.indexOf(m.id);
+    if (body.starred && at < 0) {
+      if (list.length >= 200) fail('You can star up to 200 messages');
+      list.push(m.id);
+    } else if (!body.starred && at >= 0) list.splice(at, 1);
+    save();
+    return {};
+  },
+
+  // My starred messages, newest star first
+  stars(body) {
+    const name = currentUser(body);
+    const list = (db.users[name].stars ||= []);
+    const items = [];
+    for (const id of [...list].reverse()) {
+      let m;
+      try { m = visibleMessage(id, name); } catch { continue; } // deleted, or I left that chat
+      const g = m.group && db.groups.find((x) => x.id === m.group);
+      items.push({ id: m.id, from: m.from, time: m.time, text: describe(m).slice(0, 140),
+        ...(g ? { group: g.id, chat: g.name } : { chat: m.from === name ? m.to : m.from, with: m.from === name ? m.to : m.from }) });
+    }
+    db.users[name].stars = list.filter((id) => db.messages.some((m) => m.id === id)); // forget deleted ones
+    return { items };
+  },
+
+  pinMessage(body) {
+    const name = currentUser(body);
+    const m = visibleMessage(body.id, name);
+    if (body.pinned) {
+      if (!m.pinned) {
+        if (db.messages.filter((x) => x.pinned && sameTalk(x, m)).length >= 10) fail('You can pin up to 10 messages in a chat. Unpin one first');
+        m.pinned = { by: name, time: new Date().toISOString() };
+      }
+    } else delete m.pinned;
+    save();
+    return {};
+  },
+
+  // People can fix typos in their own text messages. Edits are labelled "edited"
+  editMessage(body) {
+    const name = currentUser(body);
+    const m = visibleMessage(body.id, name);
+    if (m.from !== name) fail('You can only edit your own messages');
+    if (m.poll || m.voice) fail('This kind of message cannot be edited');
+    const text = String(body.text ?? '').trim();
+    if (!text) fail('A message cannot be empty. Delete it instead');
+    if (text.length > 500) fail('Messages can be up to 500 characters');
+    if (text !== m.text) {
+      m.text = text;
+      m.editedByUser = new Date().toISOString();
+      delete m.preview; // the old link preview would no longer match
+      previewImages.delete(m.id);
+      save();
+      attachPreview(m).catch(() => {});
+    }
+    return {};
+  },
+
+  // Finds messages in all of my chats
+  search(body) {
+    const name = currentUser(body);
+    const q = String(body.q ?? '').trim().toLowerCase();
+    if (q.length < 2) return { results: [] };
+    if (q.length > 50) fail('Search for up to 50 characters');
+    purgeExpired();
+    const groups = new Map(db.groups.filter((g) => g.members.includes(name)).map((g) => [g.id, g.name]));
+    const results = [];
+    for (let i = db.messages.length - 1; i >= 0 && results.length < 30; i--) {
+      const m = db.messages[i];
+      if (m.group ? !groups.has(m.group) : m.from !== name && m.to !== name) continue;
+      const text = describe(m);
+      if (!text.toLowerCase().includes(q)) continue;
+      results.push({
+        id: m.id, from: m.from, time: m.time, text: text.slice(0, 140),
+        ...(m.group ? { group: m.group, chat: groups.get(m.group) } : { chat: m.from === name ? m.to : m.from, with: m.from === name ? m.to : m.from }),
+      });
+    }
+    return { results };
+  },
+
   profile(body) {
     currentUser(body);
     const name = String(body.username);
@@ -628,6 +1041,7 @@ const actions = {
       users: Object.entries(db.users).map(([username, u]) => ({ username, banned: !!u.banned })),
       messages: db.messages.slice(-100).reverse().map((m) => ({
         ...m,
+        text: m.text || (m.voice || m.poll ? describe(m) : ''),
         to: m.group ? '#' + (db.groups.find((g) => g.id === m.group)?.name || 'deleted group') : m.to,
         fileName: m.file && db.files[m.file]?.name,
       })),
@@ -653,6 +1067,8 @@ const actions = {
     if (!text || text.length > 500) fail('Messages must be 1 to 500 characters');
     message.text = text;
     message.edited = true;
+    delete message.preview; // the old link preview would no longer match
+    previewImages.delete(message.id);
     save();
     return {};
   },
@@ -702,7 +1118,7 @@ function upload(req, res, url, send) {
   });
 }
 
-function download(url, res, send) {
+function download(url, req, res, send) {
   const id = url.pathname.slice('/file/'.length);
   let user;
   try { user = currentUser({ token: url.searchParams.get('token') }); }
@@ -714,14 +1130,48 @@ function download(url, res, send) {
   if (!allowed) return send(404, 'text/plain', 'Not found');
   const name = db.files[id].name;
   const image = imageType(name);
-  res.writeHead(200, {
-    'Content-Type': image || 'application/octet-stream',
-    'Content-Disposition': `${image ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`,
+  const audio = message.voice && audioType(name); // only voice messages play inline
+  const data = fs.readFileSync(path.join(UPLOAD_DIR, id));
+  const headers = {
+    'Content-Type': image || audio || 'application/octet-stream',
+    'Content-Disposition': `${image || audio ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`,
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': 'sandbox',
     'Cache-Control': 'private',
-  });
-  res.end(fs.readFileSync(path.join(UPLOAD_DIR, id)));
+    'Accept-Ranges': 'bytes',
+  };
+  // Browsers (Safari especially) fetch audio in pieces and need Range support
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (range && (range[1] || range[2])) {
+    let start = range[1] === '' ? Math.max(0, data.length - Number(range[2])) : Number(range[1]);
+    const end = range[1] === '' || range[2] === '' ? data.length - 1 : Math.min(Number(range[2]), data.length - 1);
+    if (start >= data.length || start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Content-Length': end - start + 1 });
+    return res.end(data.subarray(start, end + 1));
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': data.length });
+  res.end(data);
+}
+
+async function previewImage(url, res, send) {
+  const id = url.pathname.slice('/preview-image/'.length);
+  let user;
+  try { user = currentUser({ token: url.searchParams.get('token') }); }
+  catch { return send(403, 'text/plain', 'Please log in'); }
+  let message = null;
+  try { message = visibleMessage(id, user); } catch { /* not theirs */ }
+  if (!message) return send(404, 'text/plain', 'Not found');
+  let picture = previewImages.get(id);
+  // After a restart the picture is gone from memory: fetch it again from the saved address
+  if (!picture && message.preview?.imageUrl) {
+    try { picture = await loadPreviewImage(id, message.preview.imageUrl); } catch { /* gone */ }
+  }
+  if (!picture) return send(404, 'text/plain', 'Not found');
+  res.writeHead(200, { 'Content-Type': picture.type, 'Content-Length': picture.body.length, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox', 'Cache-Control': 'private, max-age=86400' });
+  res.end(picture.body);
 }
 
 // ---------- Service worker, app manifest and icons ----------
@@ -790,7 +1240,8 @@ http.createServer((req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/')
     return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(__dirname, 'index.html')));
-  if (req.method === 'GET' && url.pathname.startsWith('/file/')) return download(url, res, send);
+  if (req.method === 'GET' && url.pathname.startsWith('/file/')) return download(url, req, res, send);
+  if (req.method === 'GET' && url.pathname.startsWith('/preview-image/')) return previewImage(url, res, send).catch(() => send(404, 'text/plain', 'Not found'));
   if (req.method === 'POST' && url.pathname === '/upload') return upload(req, res, url, send);
 
   if (req.method === 'GET' && url.pathname === '/sw.js') {
