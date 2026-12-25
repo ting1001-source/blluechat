@@ -26,6 +26,8 @@ const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const MAX_FILE = 5 * 1024 * 1024;        // 5 MB per file
 const MAX_STORAGE = 500 * 1024 * 1024;   // 500 MB of files in total
 const MAX_MEMBERS = 20;
+const MAX_COMMUNITY = 100; // people in one community (and in each of its groups)
+const MAX_COMMUNITY_GROUPS = 30;
 const IMAGES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 
 // ---------- Saving ----------
@@ -45,6 +47,7 @@ function loadData() {
 }
 const db = loadData();
 db.groups ||= [];
+db.communities ||= []; // folders of groups: { id, name, owner, members, general, emoji, color, created }
 db.files ||= {};
 db.sessions ||= {}; // sha256(token) -> { user, time }, kept so restarts do not log everyone out
 db.push ||= {};
@@ -126,6 +129,34 @@ function cleanNames(body) {
 
 const realName = (typed) =>
   Object.keys(db.users).find((u) => u.toLowerCase() === typed.toLowerCase()) || fail('User not found: ' + typed);
+
+const capOf = (group) => (group.community ? MAX_COMMUNITY : MAX_MEMBERS);
+function myCommunity(body, name) {
+  const c = db.communities.find((x) => x.id === body.community);
+  if (!c || !c.members.includes(name)) fail('Community not found');
+  return c;
+}
+const communityOwner = (c) => (c.owner && c.members.includes(c.owner) ? c.owner : c.members[0]);
+const groupsIn = (c) => db.groups.filter((g) => g.community === c.id);
+// Takes someone out of a group; an empty group is deleted with its messages
+function removeFromGroup(group, who, notice) {
+  group.members = group.members.filter((m) => m !== who);
+  if (!group.members.length) {
+    for (const m of db.messages.filter((m) => m.group === group.id)) dropMessage(m);
+    db.groups.splice(db.groups.indexOf(group), 1);
+    delete db.timers['g:' + group.id];
+    return;
+  }
+  if (notice) say({ group: group.id }, who, notice);
+}
+// A community's picture and colour, checked the same way as a group's
+function lookOf(body) {
+  const emoji = clean(body.emoji, 16);
+  if (emoji && (letters(emoji) > 2 || /[A-Za-z0-9]/.test(emoji))) fail('Pick one emoji for the picture');
+  const color = body.color === null || body.color === '' || body.color === undefined ? null : hueOf(Number(body.color));
+  if (body.color !== null && body.color !== '' && body.color !== undefined && color === null) fail('Bad colour');
+  return { emoji, color };
+}
 
 function myGroup(body, name) {
   const group = db.groups.find((g) => g.id === body.group);
@@ -610,7 +641,7 @@ const actions = {
     purgeExpired();
     const chats = new Map(); // chat key -> { name, group?, unread, last }
     for (const g of db.groups)
-      if (g.members.includes(username)) chats.set('g:' + g.id, { name: g.name, group: g.id, created: g.created || '', unread: 0, last: null, emoji: g.emoji || '', color: hueOf(g.color) });
+      if (g.members.includes(username)) chats.set('g:' + g.id, { name: g.name, group: g.id, created: g.created || '', unread: 0, last: null, emoji: g.emoji || '', color: hueOf(g.color), ...(g.community ? { community: g.community } : {}) });
     for (const m of db.messages) {
       let chat;
       if (m.group) {
@@ -630,7 +661,11 @@ const actions = {
     const sorted = [...chats.values()].sort((a, b) =>
       (b.last?.time || b.created || '').localeCompare(a.last?.time || a.created || ''));
     const people = [username, ...sorted.flatMap((c) => c.group ? (db.groups.find((g) => g.id === c.group)?.members || []) : [c.name])];
-    return { username, chats: sorted, muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
+    const communities = db.communities.filter((c) => c.members.includes(username)).map((c) => ({
+      id: c.id, name: c.name, emoji: c.emoji || '', color: hueOf(c.color), owner: communityOwner(c), count: c.members.length,
+      groups: groupsIn(c).map((g) => ({ id: g.id, name: g.name, emoji: g.emoji || '', color: hueOf(g.color), count: g.members.length, joined: g.members.includes(username), general: c.general === g.id })),
+    }));
+    return { username, chats: sorted, communities, muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
   },
 
   // Works for a private chat ({ with: name }) and a group ({ group: id })
@@ -687,7 +722,7 @@ const actions = {
       const group = myGroup(body, name);
       talk = db.messages.filter((m) => m.group === group.id);
       if (!body.peek) for (const m of talk) if (!m.readBy.includes(name)) { m.readBy.push(name); m.changed = true; }
-      reply = { name: group.name, members: group.members, owner: ownerOf(group), emoji: group.emoji || '', color: hueOf(group.color), timer: db.timers['g:' + group.id] || 0, typing: whoIsTyping(talkKey(name, body), name), online: group.members.filter(isOnline) };
+      reply = { name: group.name, ...(group.community ? { community: db.communities.find((c) => c.id === group.community)?.name || '' } : {}), members: group.members, owner: ownerOf(group), emoji: group.emoji || '', color: hueOf(group.color), timer: db.timers['g:' + group.id] || 0, typing: whoIsTyping(talkKey(name, body), name), online: group.members.filter(isOnline) };
     } else {
       const other = String(body.with);
       findUser(other);
@@ -715,10 +750,20 @@ const actions = {
     if (!name || name.length > 30) fail('Group name must be 1 to 30 characters');
     const typed = String(body.members || '').split(/[,\s]+/).filter(Boolean);
     const members = [...new Set([me, ...typed.map(realName)])];
-    if (members.length < 2) fail('Add at least one other person');
-    if (members.length > MAX_MEMBERS) fail('Groups can have up to ' + MAX_MEMBERS + ' people');
-    if (db.groups.filter((g) => g.members.includes(me)).length >= 20) fail('You are in too many groups');
-    const group = { id: crypto.randomUUID(), name, owner: me, members, created: new Date().toISOString() };
+    let community = null;
+    if (body.community) {
+      // A group inside a community: made by its owner, for people who are already in the community
+      community = myCommunity(body, me);
+      if (communityOwner(community) !== me) fail('Only the person who made the community can add groups');
+      if (groupsIn(community).length >= MAX_COMMUNITY_GROUPS) fail('A community can have up to ' + MAX_COMMUNITY_GROUPS + ' groups');
+      const outsider = members.find((m) => !community.members.includes(m));
+      if (outsider) fail(outsider + ' is not in this community. Add them to the community first');
+    } else {
+      if (members.length < 2) fail('Add at least one other person');
+      if (members.length > MAX_MEMBERS) fail('Groups can have up to ' + MAX_MEMBERS + ' people');
+      if (db.groups.filter((g) => !g.community && g.members.includes(me)).length >= 20) fail('You are in too many groups');
+    }
+    const group = { id: crypto.randomUUID(), name, owner: me, members, created: new Date().toISOString(), ...(community ? { community: community.id } : {}) };
     db.groups.push(group);
     save();
     return { id: group.id };
@@ -729,7 +774,9 @@ const actions = {
     const group = myGroup(body, me);
     findUser(body.username);
     if (group.members.includes(body.username)) fail(body.username + ' is already in this group');
-    if (group.members.length >= MAX_MEMBERS) fail('Groups can have up to ' + MAX_MEMBERS + ' people');
+    if (group.members.length >= capOf(group)) fail('Groups can have up to ' + capOf(group) + ' people');
+    if (group.community && !db.communities.find((c) => c.id === group.community)?.members.includes(body.username))
+      fail(body.username + ' is not in this community. Add them to the community first');
     group.members.push(body.username);
     // Old messages are history to the newcomer, not 200 unread ones
     for (const m of db.messages) if (m.group === group.id && !m.readBy.includes(body.username)) m.readBy.push(body.username);
@@ -789,6 +836,123 @@ const actions = {
       say({ group: group.id }, me, `${me} left`);
     }
     return {};
+  },
+
+
+  // ---------- Communities: a folder of groups ----------
+  createCommunity(body) {
+    const me = currentUser(body);
+    const name = String(body.name || '').trim();
+    if (!name || name.length > 30) fail('Community name must be 1 to 30 characters');
+    const { emoji, color } = lookOf(body);
+    const typed = String(body.members || '').split(/[,\s]+/).filter(Boolean);
+    const members = [...new Set([me, ...typed.map(realName)])];
+    if (members.length > MAX_COMMUNITY) fail('Communities can have up to ' + MAX_COMMUNITY + ' people');
+    if (db.communities.filter((c) => c.members.includes(me)).length >= 10) fail('You are in too many communities');
+    const now = new Date().toISOString();
+    const c = { id: crypto.randomUUID(), name, owner: me, members, emoji, color, created: now };
+    // Everyone starts in General, so there is always one place to talk
+    const general = { id: crypto.randomUUID(), name: 'General', owner: me, members: [...members], created: now, community: c.id };
+    c.general = general.id;
+    db.communities.push(c);
+    db.groups.push(general);
+    save();
+    return { id: c.id, group: general.id };
+  },
+
+  community(body) {
+    const me = currentUser(body);
+    const c = myCommunity(body, me);
+    const owner = communityOwner(c);
+    return {
+      id: c.id, name: c.name, emoji: c.emoji || '', color: hueOf(c.color), owner,
+      members: c.members.map((n) => ({ name: n, online: isOnline(n) })),
+      profiles: looks(c.members),
+    };
+  },
+
+  editCommunity(body) {
+    const me = currentUser(body);
+    const c = myCommunity(body, me);
+    if (communityOwner(c) !== me) fail('Only the person who made the community can change it');
+    if (body.name !== undefined) {
+      const name = String(body.name).trim();
+      if (!name || name.length > 30) fail('Community name must be 1 to 30 characters');
+      c.name = name;
+    }
+    if (body.emoji !== undefined || body.color !== undefined) {
+      const { emoji, color } = lookOf(body);
+      c.emoji = emoji; c.color = color;
+    }
+    save();
+    return {};
+  },
+
+  addCommunityMember(body) {
+    const me = currentUser(body);
+    const c = myCommunity(body, me);
+    if (communityOwner(c) !== me) fail('Only the person who made the community can add people');
+    findUser(body.username);
+    if (c.members.includes(body.username)) fail(body.username + ' is already in this community');
+    if (c.members.length >= MAX_COMMUNITY) fail('Communities can have up to ' + MAX_COMMUNITY + ' people');
+    c.members.push(body.username);
+    const general = db.groups.find((g) => g.id === c.general);
+    if (general && !general.members.includes(body.username) && general.members.length < MAX_COMMUNITY) {
+      general.members.push(body.username);
+      for (const m of db.messages) if (m.group === general.id && !m.readBy.includes(body.username)) m.readBy.push(body.username);
+      save();
+      say({ group: general.id }, me, `${me} added ${body.username} to the community`);
+    } else save();
+    return {};
+  },
+
+  removeCommunityMember(body) {
+    const me = currentUser(body);
+    const c = myCommunity(body, me);
+    if (communityOwner(c) !== me) fail('Only the person who made the community can remove people');
+    const who = String(body.username);
+    if (who === me) fail('Use Leave community to leave');
+    if (!c.members.includes(who)) fail(who + ' is not in this community');
+    c.members = c.members.filter((m) => m !== who);
+    for (const g of groupsIn(c)) if (g.members.includes(who)) removeFromGroup(g, who, `${me} removed ${who} from the community`);
+    save();
+    return {};
+  },
+
+  leaveCommunity(body) {
+    const me = currentUser(body);
+    const c = myCommunity(body, me);
+    c.members = c.members.filter((m) => m !== me);
+    for (const g of groupsIn(c)) if (g.members.includes(me)) removeFromGroup(g, me, `${me} left the community`);
+    if (!c.members.length) db.communities.splice(db.communities.indexOf(c), 1);
+    save();
+    return {};
+  },
+
+  // Deleting a community keeps its groups and their messages: they become ordinary groups
+  deleteCommunity(body) {
+    const me = currentUser(body);
+    const c = myCommunity(body, me);
+    if (communityOwner(c) !== me) fail('Only the person who made the community can delete it');
+    for (const g of groupsIn(c)) delete g.community;
+    db.communities.splice(db.communities.indexOf(c), 1);
+    save();
+    return {};
+  },
+
+  // Anyone in a community can join any of its groups
+  joinGroup(body) {
+    const me = currentUser(body);
+    const group = db.groups.find((g) => g.id === body.group);
+    const c = group?.community && db.communities.find((x) => x.id === group.community);
+    if (!group || !c || !c.members.includes(me)) fail('Group not found');
+    if (group.members.includes(me)) fail('You are already in this group');
+    if (group.members.length >= capOf(group)) fail('This group is full');
+    group.members.push(me);
+    for (const m of db.messages) if (m.group === group.id && !m.readBy.includes(me)) m.readBy.push(me);
+    save();
+    say({ group: group.id }, me, `${me} joined`);
+    return { id: group.id };
   },
 
   // ---------- Notifications ----------
