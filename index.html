@@ -63,7 +63,7 @@
   .avatar.big { --s:84px; }
 
   /* Toast */
-  #message { position:fixed; z-index:100; left:50%; top:14px; transform:translateX(-50%); max-width:calc(100% - 32px); padding:11px 18px; border-radius:14px; background:var(--text); color:var(--bg); font-weight:600; box-shadow:var(--shadow); }
+  #message { position:fixed; z-index:100; left:50%; top:14px; right:auto; bottom:auto; margin:0; border:0; width:max-content; overflow:visible; transform:translateX(-50%); max-width:calc(100% - 32px); padding:11px 18px; border-radius:14px; background:var(--text); color:var(--bg); font-weight:600; box-shadow:var(--shadow); }
   #message:empty { display:none; }
   #message:not(:empty) { animation:pop .3s cubic-bezier(.2,1.5,.4,1); }
 
@@ -117,6 +117,39 @@
   .preview { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .badge { min-width:21px; height:21px; padding:0 6px; flex:none; display:grid; place-items:center; border-radius:11px; background:var(--grad); color:#fff; font-size:12px; font-weight:700; animation:pop .3s ease; }
   .chat-row.unread .name, .chat-row.unread .preview { color:var(--text); }
+  .tabs.three { grid-template-columns:repeat(3,1fr); }
+  .tabs.three button { padding:9px 4px; font-size:14px; }
+  .community { margin-bottom:2px; }
+  .comm-head { display:flex; align-items:center; gap:2px; }
+  .comm-row { flex:1; min-width:0; }
+  .comm-row .avatar { border-radius:14px; }
+  .comm-row .chev { flex:none; color:var(--muted); transition:transform .2s; }
+  .comm-row .chev svg { width:16px; height:16px; }
+  .community.open .chev { transform:rotate(90deg); }
+  .comm-manage { flex:none; }
+  .comm-groups { display:none; margin:0 0 8px 26px; padding-left:8px; border-left:2px solid var(--line); }
+  .community.open .comm-groups { display:grid; gap:2px; }
+  .comm-groups .chat-row { padding:8px; }
+  .comm-groups .avatar { --s:38px; }
+  .chat-row.notjoined { opacity:.85; }
+  .joinBtn { flex:none; padding:7px 14px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:var(--text); font-weight:600; cursor:pointer; }
+  .joinBtn:hover { background:var(--active); }
+  .general { color:var(--muted); font-size:12px; }
+  #commDialog { max-height:calc(100dvh - 32px); overflow:auto; }
+  #commDialog h3 { margin:18px 0 8px; font-size:15px; }
+  .commHead { display:flex; align-items:center; gap:14px; }
+  .commHead .avatar { --s:56px; border-radius:18px; }
+  .commHead h2 { margin:0; overflow-wrap:anywhere; }
+  .commHead p { margin:2px 0 0; }
+  #commGroups, #commMembers { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+  #commGroups li, #commMembers li { display:flex; align-items:center; gap:10px; padding:6px; border-radius:12px; }
+  #commGroups .avatar, #commMembers .avatar { --s:36px; }
+  #commGroups li span.nm, #commMembers li span.nm { min-width:0; overflow-wrap:anywhere; }
+  #commGroups li .joinBtn, #commMembers li .rm { margin-left:auto; }
+  #commMembers small { margin-left:auto; color:var(--muted); }
+  #commMembers small + .rm { margin-left:6px; }
+  #commDialog .row { display:flex; gap:8px; margin-top:8px; }
+  #commDialog .row .field { margin:0; flex:1; min-width:0; }
   .noChats { padding:30px 16px; text-align:center; color:var(--muted); }
   .me { display:flex; align-items:center; gap:10px; padding:12px 14px; border-top:1px solid var(--line); }
   .me { gap:4px; }
@@ -379,6 +412,33 @@
 
   /* Christmas */
   .logo { position:relative; }
+  /* Looks: each one sets two colours, everything else follows them */
+  body[class*="look-"], body.xmas { }
+  body[class*="look-"] { --accent:var(--look); --grad:linear-gradient(135deg,var(--look),var(--look2)); --active:color-mix(in srgb,var(--look) 20%,transparent); --chatbg:color-mix(in srgb,var(--bg) 90%,var(--look)); }
+  body[class*="look-"] #pane { background:radial-gradient(520px at 85% 0%,color-mix(in srgb,var(--look) 16%,transparent),transparent),radial-gradient(520px at 0% 100%,color-mix(in srgb,var(--look2) 13%,transparent),transparent),var(--chatbg); }
+  body[class*="look-"] .hero { background:linear-gradient(145deg,color-mix(in srgb,var(--look) 55%,#000),var(--look) 55%,var(--look2)); }
+  body[class*="look-"] .demo .b.me small { background:color-mix(in srgb,var(--look) 20%,transparent); }
+  body[class*="look-"] .searchbox:focus-within, body[class*="look-"] #chatText:focus { border-color:var(--look); }
+  .look-newyear { --look:#e8a300; --look2:#a43ee0; }
+  .look-halloween { --look:#f27a1a; --look2:#7a3fd1; }
+  .look-ocean { --look:#0db4d6; --look2:#2f63e6; }
+  .look-sunset { --look:#f2762e; --look2:#d6307d; }
+  .look-forest { --look:#2aa564; --look2:#0f8a8a; }
+  .look-custom { --look:#3b8cff; --look2:#6a5cff; }
+  .countdown { margin:2px 14px 8px; padding:8px 12px; border-radius:12px; background:var(--active); color:var(--text); font-weight:600; font-size:14px; font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:8px; }
+  .countdown[hidden] { display:none; }
+  .auth .countdown { margin:0; background:#ffffff26; color:#fff; width:fit-content; }
+  #lookDialog { width:min(460px,calc(100% - 32px)); max-height:calc(100dvh - 32px); overflow:auto; }
+  #lookGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:14px 0; }
+  .lookCard { display:flex; align-items:center; gap:10px; padding:10px; border-radius:16px; border:2px solid var(--line); background:var(--panel2); color:var(--text); text-align:left; cursor:pointer; }
+  .lookCard:hover { background:var(--hover); }
+  .lookCard[aria-pressed="true"] { border-color:var(--accent); background:var(--active); }
+  .lookCard .sw { flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-size:20px; }
+  .lookCard b { display:block; font-size:15px; }
+  .lookCard small { color:var(--muted); font-size:12px; }
+  .lookRow { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .lookRow input[type="color"] { width:44px; height:34px; padding:0; border:1px solid var(--line); border-radius:10px; background:none; cursor:pointer; }
+  .lookRow label { cursor:pointer; }
   .xmasOnly { display:none; }
   .xmas .xmasOnly { display:block; }
   .xmas .logo::after { content:""; position:absolute; width:78%; height:58%; top:-36%; left:-16%; transform:rotate(-14deg); pointer-events:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 40Q14 6 44 4Q40 22 58 36Z' fill='%23d62828'/%3E%3Crect x='4' y='34' width='56' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='46' cy='6' r='6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat; }
@@ -392,6 +452,7 @@
   .xmas #snow { display:block; }
   #garland { position:fixed; top:0; left:0; right:0; height:26px; z-index:40; pointer-events:none; display:none; justify-content:space-around; }
   .xmas #garland { display:flex; }
+  .fx-off #garland { display:none !important; }
   #garland::before { content:""; position:absolute; left:0; right:0; top:3px; height:2px; background:#2d5a3d; opacity:.8; }
   #garland i { position:relative; width:9px; height:14px; margin-top:4px; border-radius:50% 50% 50% 50% / 38% 38% 62% 62%; background:var(--c); box-shadow:0 0 9px 2px var(--c); animation:twinkle 1.8s ease-in-out infinite; animation-delay:var(--d); }
   #garland i:nth-child(even) { margin-top:1px; }
@@ -446,6 +507,7 @@
     <div class="brand"><div class="logo">B</div>BlueChat</div>
     <h1>Chat with anyone,<br>share anything.</h1>
     <p class="xmasOnly xmasNote">🎄 Merry Christmas!</p>
+    <p id="authCountdown" class="countdown" role="timer" hidden></p>
     <div class="demo" aria-hidden="true">
       <div class="b" style="--d:0s">Hey! Are we still on for tonight? 🎮</div>
       <div class="b me" style="--d:1.3s">Yes!! Bring snacks 🍕</div>
@@ -497,7 +559,7 @@
       <button id="lockBtn" class="btn ghost block">Log out of admin</button>
     </template>
   </div>
-  <button class="icon themeFloat xmasBtn xmasFloat" aria-label="Christmas decorations" title="Christmas decorations" data-icon="tree"></button>
+  <button class="icon themeFloat xmasBtn xmasFloat" aria-label="Change look" title="Look and decorations" data-icon="palette"></button>
   <button class="icon themeFloat themeBtn" aria-label="Switch light or dark theme" data-icon="moon"></button>
 </div>
 
@@ -509,6 +571,7 @@
       <button id="starBtn" class="icon" aria-label="Starred messages" title="Starred messages" data-icon="star"></button>
       <button id="newBtn" class="icon primary" aria-label="New chat" title="New chat" data-icon="plus"></button>
     </div>
+    <div id="countdown" class="countdown" role="timer" hidden></div>
     <div class="searchbox">
       <span data-icon="search"></span>
       <input id="search" type="search" placeholder="Search chats" autocomplete="off">
@@ -524,7 +587,7 @@
       <span id="meAvatar"></span>
       <div><strong id="who"></strong><span class="muted">Online</span></div>
       <button id="profileBtn" class="icon" aria-label="Edit your profile" title="Your profile" data-icon="user"></button>
-      <button class="icon xmasBtn" aria-label="Christmas decorations" title="Christmas decorations" data-icon="tree"></button>
+      <button class="icon xmasBtn" aria-label="Change look" title="Look and decorations" data-icon="palette"></button>
       <button id="bellBtn" class="icon" aria-label="Notification settings" title="Notifications" data-icon="bellOff"></button>
       <button class="icon themeBtn" aria-label="Switch light or dark theme" data-icon="moon"></button>
       <button id="logoutBtn" class="icon" aria-label="Log out" title="Log out" data-icon="logout"></button>
@@ -608,9 +671,10 @@
 
 <dialog id="newDialog">
   <h2>New chat</h2>
-  <div class="tabs">
-    <button id="tabDm" aria-selected="true">Message someone</button>
-    <button id="tabGroup" aria-selected="false">New group</button>
+  <div class="tabs three">
+    <button id="tabDm" aria-selected="true">Message</button>
+    <button id="tabGroup" aria-selected="false">Group</button>
+    <button id="tabComm" aria-selected="false">Community</button>
   </div>
   <div id="paneDm">
     <input class="field" autocapitalize="off" autocorrect="off" spellcheck="false" id="chatName" placeholder="Their username">
@@ -620,6 +684,12 @@
     <input class="field" id="groupName" placeholder="Group name" maxlength="30" autocomplete="off">
     <input class="field" autocapitalize="off" autocorrect="off" spellcheck="false" id="groupMembers" placeholder="Usernames, separated by commas">
     <button id="createGroupBtn" class="btn block">Create group</button>
+  </div>
+  <div id="paneComm" hidden>
+    <p class="muted" style="margin:6px 0 10px">A community is a folder of groups. Everyone you add can join any group inside it.</p>
+    <input class="field" id="commName" placeholder="Community name" maxlength="30" autocomplete="off">
+    <input class="field" autocapitalize="off" autocorrect="off" spellcheck="false" id="commMembersIn" placeholder="Usernames to add (optional)">
+    <button id="createCommBtn" class="btn block">Create community</button>
   </div>
   <button id="closeNew" class="btn ghost block">Cancel</button>
 </dialog>
@@ -657,6 +727,40 @@
   <h2>Starred messages</h2>
   <div id="starList" class="listRows"></div>
   <button id="starClose" class="btn ghost block">Close</button>
+</dialog>
+
+<dialog id="lookDialog">
+  <h2>Choose a look</h2>
+  <p class="muted" style="margin:4px 0 0">Colours and decorations for BlueChat. Only you see them, on this device.</p>
+  <div id="lookGrid"></div>
+  <div class="lookRow"><input type="color" id="lookColor" value="#3b8cff" aria-label="Pick your own colour"><label for="lookColor">Pick your own colour</label></div>
+  <div class="lookRow"><input type="checkbox" id="fxToggle" checked><label for="fxToggle">Falling decorations and countdown</label></div>
+  <button id="lookClose" class="btn block">Done</button>
+</dialog>
+
+<dialog id="commDialog">
+  <div class="commHead"><span id="commAvatar"></span><div><h2 id="commTitle"></h2><p class="muted" id="commSub"></p></div></div>
+  <p id="commMsg" class="muted" role="status" style="margin:10px 0 0;color:var(--danger)"></p>
+  <h3>Groups</h3>
+  <ul id="commGroups"></ul>
+  <div id="commOwnerGroup" hidden>
+    <div class="row"><input class="field" id="commGroupName" placeholder="New group name" maxlength="30" autocomplete="off"><button id="commAddGroupBtn" class="btn">Add group</button></div>
+  </div>
+  <h3>Members</h3>
+  <ul id="commMembers"></ul>
+  <div id="commOwnerMembers" hidden>
+    <div class="row"><input class="field" autocapitalize="off" autocorrect="off" spellcheck="false" id="commAddName" placeholder="Add someone by username"><button id="commAddBtn" class="btn">Add</button></div>
+  </div>
+  <div id="commOwnerEdit" hidden>
+    <h3>Name and picture</h3>
+    <input class="field" id="commEditName" maxlength="30" autocomplete="off" aria-label="Community name">
+    <input class="field" id="commEditEmoji" maxlength="16" placeholder="One emoji, or empty for the first letter" autocomplete="off" aria-label="Community picture">
+    <div id="commColors" class="swatches" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px"></div>
+    <button id="commSaveBtn" class="btn ghost block">Save changes</button>
+  </div>
+  <button id="commLeaveBtn" class="btn danger block" style="margin-top:16px">Leave community</button>
+  <button id="commDeleteBtn" class="btn danger block" hidden>Delete community (groups stay)</button>
+  <button id="commClose" class="btn ghost block">Close</button>
 </dialog>
 
 <dialog id="groupEdit">
@@ -765,6 +869,7 @@ const ICONS = {
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
   forward: '<polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>',
+  palette: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.8-10-8.8z"/>',
   bellOff: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',
 };
 const icon = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -811,7 +916,16 @@ function onClick(id, task) {
   };
 }
 
-const toast = (text) => { $('message').textContent = text; };
+// The message sits in the browser's top layer (a popover) so it also shows above open dialogs
+$('message').setAttribute('popover', 'manual');
+const toast = (text) => {
+  const box = $('message');
+  box.textContent = text;
+  try {
+    if (text) { if (!box.matches(':popover-open')) box.showPopover(); }
+    else if (box.matches(':popover-open')) box.hidePopover();
+  } catch { /* older browsers: the message still shows, just not above dialogs */ }
+};
 
 const size = (n) => (n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(1) + ' MB');
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1111,6 +1225,9 @@ let seen = new Set(); // message ids already on screen
 let sticky = true; // keep the view at the bottom while new things arrive
 let chats = [];
 let chatList = '';
+let communities = [];
+let closedComms = new Set(); // folders the person collapsed; new ones start open
+try { const saved = JSON.parse(localStorage.getItem('bluechat-folders-closed') || 'null'); if (Array.isArray(saved)) closedComms = new Set(saved.filter((x) => typeof x === 'string')); } catch { /* storage blocked */ }
 let unreadTotal = 0;
 let seeded = false;
 let picked = null; // file waiting to be sent
@@ -1123,27 +1240,92 @@ let previewUrl = null;
 
 const isOpen = (c) => target && (c.group ? target.group === c.group : target.with === c.name);
 
+function chatRow(c) {
+  const row = make('button', '', 'chat-row' + (isOpen(c) ? ' active' : '') + (c.unread ? ' unread' : ''));
+  const body = make('div', '', 'rowbody');
+  const top = make('div', '', 'rowtop');
+  top.append(make('span', c.name, 'name'), make('span', c.last ? shortTime(c.last.time) : '', 'when'));
+  const bottom = make('div', '', 'rowbottom');
+  const who = !c.last || c.last.system ? '' : c.last.from === myName ? 'You: ' : c.group ? c.last.from + ': ' : '';
+  const quiet = muted.has(keyOf(c));
+  const tail = make('span', '', 'tail');
+  if (quiet) tail.append(make('span', '🔕'));
+  if (c.mention) tail.append(make('span', '@', 'badge at'));
+  if (c.unread) tail.append(make('span', c.unread > 99 ? '99+' : String(c.unread), 'badge' + (quiet ? ' quiet' : '')));
+  bottom.append(make('span', c.last ? who + c.last.text : c.group ? 'New group' : '', 'preview'), tail);
+  body.append(top, bottom);
+  row.append(avatar(c.name, !!c.group, c.online ? 'online' : '', c.group ? { emoji: c.emoji, color: c.color } : undefined), body);
+  onClick(row, () => openChat(c.group ? { group: c.group } : { with: c.name }));
+  return row;
+}
+
+function folderOpen(id) { return !closedComms.has(id); }
+function toggleFolder(id) {
+  if (closedComms.has(id)) closedComms.delete(id); else closedComms.add(id);
+  try { localStorage.setItem('bluechat-folders-closed', JSON.stringify([...closedComms])); } catch { /* storage blocked */ }
+  renderChats();
+}
+function communityBlock(cm) {
+  const open = folderOpen(cm.id);
+  const wrap = make('div', '', 'community' + (open ? ' open' : ''));
+  wrap.dataset.community = cm.id;
+  const head = make('div', '', 'comm-head');
+  const row = make('button', '', 'chat-row comm-row');
+  row.setAttribute('aria-expanded', String(open));
+  const joined = cm.groups.filter((g) => g.joined);
+  const unread = joined.map((g) => chats.find((c) => c.group === g.id)).filter((c) => c && !muted.has(keyOf(c))).reduce((n, c) => n + c.unread, 0);
+  const body = make('div', '', 'rowbody');
+  const top = make('div', '', 'rowtop');
+  top.append(make('span', cm.name, 'name'));
+  const sub = make('span', `${cm.groups.length} ${cm.groups.length === 1 ? 'group' : 'groups'} · ${cm.count} ${cm.count === 1 ? 'person' : 'people'}`, 'preview');
+  const tail = make('span', '', 'tail');
+  if (unread) tail.append(make('span', unread > 99 ? '99+' : String(unread), 'badge'));
+  const chev = make('span', '', 'chev');
+  chev.innerHTML = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+  body.append(top, sub);
+  row.append(avatar(cm.name, true, '', { emoji: cm.emoji, color: cm.color }), body, tail, chev);
+  row.onclick = () => toggleFolder(cm.id);
+  const manage = make('button', '', 'icon comm-manage');
+  manage.type = 'button';
+  manage.innerHTML = icon('more');
+  manage.title = manage.ariaLabel = 'Manage ' + cm.name;
+  onClick(manage, () => openCommunity(cm.id));
+  head.append(row, manage);
+  const list = make('div', '', 'comm-groups');
+  for (const g of cm.groups) {
+    const c = chats.find((x) => x.group === g.id);
+    if (g.joined && c) { list.append(chatRow(c)); continue; }
+    const r = make('div', '', 'chat-row notjoined');
+    const b = make('div', '', 'rowbody');
+    const t1 = make('div', '', 'rowtop'), t2 = make('div', '', 'rowbottom');
+    t1.append(make('span', g.name, 'name'));
+    t2.append(make('span', `${g.count} ${g.count === 1 ? 'person' : 'people'}`, 'preview'));
+    b.append(t1, t2);
+    r.append(avatar(g.name, true, '', { emoji: g.emoji, color: g.color }), b);
+    if (!g.joined) {
+      const join = make('button', 'Join', 'joinBtn');
+      join.type = 'button';
+      join.setAttribute('aria-label', 'Join ' + g.name);
+      onClick(join, async () => {
+        await api('joinGroup', { group: g.id });
+        chatList = '';
+        await refresh();
+        await openChat({ group: g.id });
+      });
+      r.append(join);
+    }
+    list.append(r);
+  }
+  wrap.append(head, list);
+  return wrap;
+}
+
 function renderChats() {
   const q = $('search').value.trim().toLowerCase();
-  const rows = chats.filter((c) => c.name.toLowerCase().includes(q)).map((c) => {
-    const row = make('button', '', 'chat-row' + (isOpen(c) ? ' active' : '') + (c.unread ? ' unread' : ''));
-    const body = make('div', '', 'rowbody');
-    const top = make('div', '', 'rowtop');
-    top.append(make('span', c.name, 'name'), make('span', c.last ? shortTime(c.last.time) : '', 'when'));
-    const bottom = make('div', '', 'rowbottom');
-    const who = !c.last || c.last.system ? '' : c.last.from === myName ? 'You: ' : c.group ? c.last.from + ': ' : '';
-    const quiet = muted.has(keyOf(c));
-    const tail = make('span', '', 'tail');
-    if (quiet) tail.append(make('span', '🔕'));
-    if (c.mention) tail.append(make('span', '@', 'badge at'));
-    if (c.unread) tail.append(make('span', c.unread > 99 ? '99+' : String(c.unread), 'badge' + (quiet ? ' quiet' : '')));
-    bottom.append(make('span', c.last ? who + c.last.text : c.group ? 'New group' : '', 'preview'), tail);
-    body.append(top, bottom);
-    row.append(avatar(c.name, !!c.group, c.online ? 'online' : '', c.group ? { emoji: c.emoji, color: c.color } : undefined), body);
-    onClick(row, () => openChat(c.group ? { group: c.group } : { with: c.name }));
-    return row;
-  });
-  $('chats').replaceChildren(...rows);
+  // Groups inside a community live in its folder; a search looks at everything
+  const rows = chats.filter((c) => c.name.toLowerCase().includes(q) && (q || !c.community)).map((c) => chatRow(c));
+  const folders = communities.filter((cm) => !q || cm.name.toLowerCase().includes(q)).map(communityBlock);
+  $('chats').replaceChildren(...folders, ...rows);
   const hits = q.length >= 2 ? found : [];
   if (hits.length) {
     $('chats').append(make('div', 'Messages', 'resultsHead'));
@@ -1160,7 +1342,7 @@ function renderChats() {
       $('chats').append(row);
     }
   }
-  if (!rows.length && !hits.length) $('chats').append(make('p', q ? 'No chats match.' : 'No chats yet. Press + to start one.', 'noChats'));
+  if (!rows.length && !hits.length && !folders.length) $('chats').append(make('p', q ? 'No chats match.' : 'No chats yet. Press + to start one.', 'noChats'));
 }
 
 function showChats(next) {
@@ -1199,6 +1381,7 @@ function clearChat() {
   $('search').value = '';
   found = [];
   chats = [];
+  communities = [];
   profiles = {};
   mine = null;
   $('meAvatar').dataset.sig = '';
@@ -1434,7 +1617,7 @@ async function loadChat() {
   $('members').textContent = typers.length ? (group ? `${typers.join(', ')} ${typers.length > 1 ? 'are' : 'is'} typing…` : 'typing…') : where;
   $('members').classList.toggle('live', typers.length > 0);
   $('infoName').textContent = result.name;
-  $('infoSub').textContent = group ? result.members.length + ' members' : where;
+  $('infoSub').textContent = group ? result.members.length + ' members' + (result.community ? ' · in ' + result.community : '') : where;
   const dot = !group && result.online ? 'online' : '';
   const look = group ? { emoji: result.emoji, color: result.color } : undefined;
   people = group ? result.members : [myName, result.name];
@@ -1462,6 +1645,7 @@ async function openChat(wanted, jump) {
   target = wanted.group ? { group: wanted.group } : { with: result.name };
   shown = shownMembers = '';
   seen = new Set();
+  input.value = loadDraft();
   $('empty').hidden = true;
   $('chatView').hidden = false;
   resize(); // the box was measured while hidden and came out too short
@@ -1494,6 +1678,7 @@ async function refresh() {
   muted = new Set(me.muted || []);
   profiles = { ...profiles, ...me.profiles };
   mine = me.mine;
+  communities = me.communities || [];
   $('who').textContent = me.username;
   if (mine.status !== undefined && $('meAvatar').dataset.sig !== JSON.stringify(me.profiles[me.username] || {}) + me.username) {
     $('meAvatar').dataset.sig = JSON.stringify(me.profiles[me.username] || {}) + me.username;
@@ -1610,6 +1795,16 @@ function drawPins() {
   $('pinBar').querySelector('.pinCount').textContent = pins.length > 1 ? `${pinAt + 1}/${pins.length}` : '';
 }
 $('pinBar').onclick = () => { if (!pins.length) return; jumpTo(pins[pinAt].id); pinAt = (pinAt + 1) % pins.length; drawPins(); };
+// Unsent text is kept per chat on this device so switching chats or reloading doesn't lose it
+function draftKey() { return target && myName ? `bluechat-draft:${myName}:${target.group ? 'g' + target.group : 'u' + target.with}` : null; }
+function saveDraft() {
+  const key = draftKey();
+  if (!key || editing) return;
+  try { if (input.value.trim()) localStorage.setItem(key, input.value); else localStorage.removeItem(key); } catch {}
+}
+function loadDraft() {
+  try { return (draftKey() && localStorage.getItem(draftKey())) || ''; } catch { return ''; }
+}
 function setEdit(m) {
   const had = !!editing;
   editing = m ? { id: m.id, text: m.text } : null;
@@ -1624,7 +1819,7 @@ function setEdit(m) {
     input.focus();
   } else if (had) {
     $('replyBar').hidden = true;
-    input.value = '';
+    input.value = loadDraft();
     resize();
   }
 }
@@ -1947,7 +2142,7 @@ function resize() {
   $('micBtn').hidden = !(empty && canRecord);
   $('count').textContent = input.value.length > 400 ? input.value.length + '/500' : '';
 }
-input.oninput = () => { resize(); pingTyping(); showMentions(); };
+input.oninput = () => { resize(); pingTyping(); showMentions(); saveDraft(); };
 input.onblur = () => setTimeout(closeMentions, 150);
 input.onkeydown = (e) => {
   if (!mentionBox.hidden && (e.key === 'Tab' || e.key === 'Enter')) { e.preventDefault(); return pickMention(mentionBox.firstChild.dataset.name); }
@@ -2034,6 +2229,7 @@ onClick('sendBtn', async () => {
     throw error;
   }
   input.value = '';
+  saveDraft();
   delete input.dataset.typed;
   setPicked(null);
   setReply(null);
@@ -2059,14 +2255,17 @@ const dialog = $('newDialog');
 const pickTab = (which) => {
   $('tabDm').setAttribute('aria-selected', which === 'dm');
   $('tabGroup').setAttribute('aria-selected', which === 'group');
+  $('tabComm').setAttribute('aria-selected', which === 'comm');
   $('paneDm').hidden = which !== 'dm';
   $('paneGroup').hidden = which !== 'group';
-  (which === 'dm' ? $('chatName') : $('groupName')).focus();
+  $('paneComm').hidden = which !== 'comm';
+  (which === 'dm' ? $('chatName') : which === 'group' ? $('groupName') : $('commName')).focus();
 };
 const openNew = () => { dialog.showModal(); pickTab('dm'); };
 $('newBtn').onclick = $('emptyNew').onclick = openNew;
 $('tabDm').onclick = () => pickTab('dm');
 $('tabGroup').onclick = () => pickTab('group');
+$('tabComm').onclick = () => pickTab('comm');
 $('closeNew').onclick = () => dialog.close();
 dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
 $('lightbox').onclick = (e) => { if (e.target === $('lightbox')) $('lightbox').close(); };
@@ -2083,6 +2282,129 @@ onClick('createGroupBtn', async () => {
   dialog.close();
   await openChat({ group: id });
 });
+onClick('createCommBtn', async () => {
+  const made = await api('createCommunity', { name: $('commName').value, members: $('commMembersIn').value });
+  $('commName').value = $('commMembersIn').value = '';
+  dialog.close();
+  chatList = '';
+  await refresh();
+  await openChat({ group: made.group });
+  toast('Community created');
+});
+
+// ---------- Community window ----------
+const commDlg = $('commDialog');
+let commId = null, cColor = null;
+const commFail = (text) => { $('commMsg').textContent = text || ''; };
+function drawCommColors() {
+  $('commColors').replaceChildren(...[null, ...HUES].map((hue) => {
+    const b = make('button', hue === null ? 'Auto' : '', 'swatch' + (hue === null ? ' auto' : ''));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(hue === cColor));
+    if (hue !== null) b.style.background = paint(hue);
+    b.onclick = () => { cColor = hue; drawCommColors(); };
+    return b;
+  }));
+}
+async function openCommunity(id) {
+  commId = id;
+  commFail('');
+  await drawCommunity(true);
+  if (!commDlg.open) commDlg.showModal();
+}
+async function drawCommunity(fresh) {
+  let info;
+  try { info = await api('community', { community: commId }); } catch (error) {
+    if (/not found/i.test(error.message)) { commDlg.close(); chatList = ''; await refresh(); return; }
+    throw error;
+  }
+  await refresh(); // brings the folder list up to date
+  profiles = { ...profiles, ...info.profiles };
+  const cm = communities.find((x) => x.id === commId);
+  if (!cm) { commDlg.close(); return; }
+  const isOwner = info.owner === myName;
+  $('commAvatar').replaceChildren(avatar(info.name, true, '', { emoji: info.emoji, color: info.color }));
+  $('commTitle').textContent = info.name;
+  $('commSub').textContent = `${info.members.length} ${info.members.length === 1 ? 'person' : 'people'} · ${cm.groups.length} ${cm.groups.length === 1 ? 'group' : 'groups'}`;
+  $('commGroups').replaceChildren(...cm.groups.map((g) => {
+    const li = make('li', '');
+    li.append(avatar(g.name, true, '', { emoji: g.emoji, color: g.color }), make('span', g.name, 'nm'));
+    const b = make('button', g.joined ? 'Open' : 'Join', 'joinBtn');
+    b.type = 'button';
+    onClick(b, async () => {
+      if (!g.joined) await api('joinGroup', { group: g.id });
+      commDlg.close();
+      chatList = '';
+      await refresh();
+      await openChat({ group: g.id });
+    });
+    li.append(b);
+    return li;
+  }));
+  $('commMembers').replaceChildren(...info.members.map((m) => {
+    const li = make('li', '');
+    li.append(avatar(m.name), make('span', m.name, 'nm'), make('small', m.name === info.owner ? (m.name === myName ? 'You · Owner' : 'Owner') : m.name === myName ? 'You' : ''));
+    if (isOwner && m.name !== myName) {
+      const rm = make('button', '', 'icon rm');
+      rm.type = 'button';
+      rm.innerHTML = icon('x');
+      rm.title = rm.ariaLabel = 'Remove ' + m.name;
+      onClick(rm, async () => {
+        if (!confirm(`Remove ${m.name} from this community and all its groups?`)) return;
+        try { await api('removeCommunityMember', { community: commId, username: m.name }); } catch (error) { return commFail(error.message); }
+        await drawCommunity();
+      });
+      li.append(rm);
+    }
+    return li;
+  }));
+  for (const id of ['commOwnerGroup', 'commOwnerMembers', 'commOwnerEdit', 'commDeleteBtn']) $(id).hidden = !isOwner;
+  if (fresh) {
+    $('commEditName').value = info.name;
+    $('commEditEmoji').value = info.emoji;
+    cColor = info.color;
+    drawCommColors();
+  }
+}
+const commRun = (id, task) => onClick(id, async () => { commFail(''); try { await task(); } catch (error) { commFail(error.message); } });
+commRun('commAddGroupBtn', async () => {
+  await api('createGroup', { community: commId, name: $('commGroupName').value });
+  $('commGroupName').value = '';
+  chatList = '';
+  await drawCommunity();
+});
+commRun('commAddBtn', async () => {
+  await api('addCommunityMember', { community: commId, username: $('commAddName').value });
+  $('commAddName').value = '';
+  await drawCommunity();
+});
+commRun('commSaveBtn', async () => {
+  await api('editCommunity', { community: commId, name: $('commEditName').value, emoji: $('commEditEmoji').value.trim(), color: cColor });
+  chatList = '';
+  await drawCommunity(true);
+  toast('Community updated');
+});
+commRun('commLeaveBtn', async () => {
+  if (!confirm('Leave this community and all of its groups?')) return;
+  await api('leaveCommunity', { community: commId });
+  commDlg.close();
+  chatList = '';
+  await refresh();
+  toast('You left the community');
+});
+commRun('commDeleteBtn', async () => {
+  if (!confirm('Delete this community? Its groups and messages stay as ordinary groups.')) return;
+  await api('deleteCommunity', { community: commId });
+  commDlg.close();
+  chatList = '';
+  await refresh();
+  toast('Community deleted');
+});
+$('commClose').onclick = () => commDlg.close();
+commDlg.onclick = (e) => { if (e.target === commDlg) commDlg.close(); };
+for (const [field, button] of [['commName', 'createCommBtn'], ['commGroupName', 'commAddGroupBtn'], ['commAddName', 'commAddBtn']])
+  $(field).onkeydown = (e) => { if (e.key === 'Enter') $(button).click(); };
+
 onClick('addMemberBtn', async () => {
   await api('addMember', { group: target.group, username: $('addName').value });
   $('addName').value = '';
@@ -2328,15 +2650,33 @@ new MutationObserver(() => {
   timer = setTimeout(() => toast(''), 3500);
 }).observe($('message'), { childList: true });
 
-// ---------- Christmas ----------
-const xmasStore = {
-  get() { try { return localStorage.getItem('bluechat-xmas'); } catch { return null; } },
-  set(v) { try { localStorage.setItem('bluechat-xmas', v); } catch { /* storage blocked */ } },
+// ---------- Looks: Christmas, New Year, Halloween, colours and a countdown ----------
+const LOOKS = {
+  none: { name: 'Classic', note: 'The usual blue', sw: ['#3b8cff', '#6a5cff'] },
+  christmas: { name: 'Christmas', note: 'Lights and snow', emoji: '🎄', sw: ['#b5342b', '#1c6b45'], effect: 'snow', date: [11, 25], hello: 'Merry Christmas!' },
+  newyear: { name: 'New Year', note: 'Confetti and a countdown', emoji: '🎆', sw: ['#e8a300', '#a43ee0'], effect: 'confetti', date: [0, 1], hello: 'Happy New Year!', until: (y) => String(y) },
+  halloween: { name: 'Halloween', note: 'Embers and pumpkins', emoji: '🎃', sw: ['#f27a1a', '#7a3fd1'], effect: 'embers', date: [9, 31], hello: 'Happy Halloween!' },
+  ocean: { name: 'Ocean', note: 'Rising bubbles', emoji: '🌊', sw: ['#0db4d6', '#2f63e6'], effect: 'bubbles' },
+  sunset: { name: 'Sunset', note: 'Warm and calm', emoji: '🌅', sw: ['#f2762e', '#d6307d'] },
+  forest: { name: 'Forest', note: 'Drifting leaves', emoji: '🍃', sw: ['#2aa564', '#0f8a8a'], effect: 'leaves' },
+  custom: { name: 'Your colour', note: 'Any colour you like', sw: null },
 };
-let xmasOn = xmasStore.get() !== 'off';
+const lookStore = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
+};
+const hexOk = (c) => /^#[0-9a-f]{6}$/i.test(String(c));
+// Christmas stays the default, as before, unless someone turned it off or chose another look
+let look = (() => {
+  const saved = lookStore.get('bluechat-look');
+  if (saved && Object.hasOwn(LOOKS, saved)) return saved;
+  return lookStore.get('bluechat-xmas') === 'off' ? 'none' : 'christmas';
+})();
+let customColor = hexOk(lookStore.get('bluechat-look-color')) ? lookStore.get('bluechat-look-color') : '#3b8cff';
+let fxOn = lookStore.get('bluechat-fx') !== 'off';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const snowCanvas = $('snow'), brush = snowCanvas.getContext('2d');
-let flakes = [], snowing = false, lightTheme = false, frame = 0;
+let flakes = [], snowing = false, lightTheme = false, frame = 0, effectName = null;
 
 function buildGarland() {
   const colors = ['#ff4d4d', '#ffd24d', '#46e08a', '#4da6ff'];
@@ -2348,40 +2688,140 @@ function buildGarland() {
     return bulb;
   }));
 }
+const PALETTES = {
+  confetti: ['#ff5d73', '#ffd24d', '#46e08a', '#4da6ff', '#b36bff', '#ff9f43'],
+  embers: ['#ff9f43', '#ff6b1a', '#ffd24d', '#b36bff'],
+  leaves: ['#3fae6a', '#86c452', '#e0a63a', '#c9722b'],
+};
+function newParticle(kind, anywhere) {
+  const W = innerWidth, H = innerHeight, pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const f = { x: Math.random() * W, y: anywhere ? Math.random() * H : (kind === 'bubbles' || kind === 'embers' ? H + 10 : -10), p: Math.random() * 6.3, rot: Math.random() * 6.3 };
+  if (kind === 'snow') Object.assign(f, { r: 1 + Math.random() * 2.6, v: 0.4 + Math.random() * 1.1 });
+  if (kind === 'confetti') Object.assign(f, { r: 3 + Math.random() * 4, v: 0.8 + Math.random() * 1.5, c: pick(PALETTES.confetti) });
+  if (kind === 'bubbles') Object.assign(f, { r: 3 + Math.random() * 9, v: -(0.3 + Math.random() * 0.9) });
+  if (kind === 'embers') Object.assign(f, { r: 1 + Math.random() * 2.2, v: -(0.3 + Math.random() * 0.8), c: pick(PALETTES.embers) });
+  if (kind === 'leaves') Object.assign(f, { r: 4 + Math.random() * 4, v: 0.5 + Math.random() * 0.9, c: pick(PALETTES.leaves) });
+  return f;
+}
 function sizeSnow() {
   snowCanvas.width = innerWidth;
   snowCanvas.height = innerHeight;
-  const want = Math.min(90, Math.round(innerWidth / 14));
-  while (flakes.length < want) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.6, v: 0.4 + Math.random() * 1.1, p: Math.random() * 6.3 });
+  if (!effectName) return;
+  const want = Math.min(effectName === 'snow' ? 90 : 70, Math.round(innerWidth / (effectName === 'snow' ? 14 : 18)));
+  while (flakes.length < want) flakes.push(newParticle(effectName, true));
   flakes.length = want;
 }
 function snowTick() {
   if (!snowing) return;
   if (frame++ % 60 === 0) lightTheme = getComputedStyle(document.documentElement).colorScheme === 'light';
   brush.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-  brush.fillStyle = lightTheme ? 'rgba(120,160,225,.85)' : 'rgba(255,255,255,.88)';
+  const kind = effectName;
   for (const f of flakes) {
-    f.y += f.v; f.p += 0.02; f.x += Math.sin(f.p) * 0.45;
-    if (f.y > snowCanvas.height + 4) { f.y = -4; f.x = Math.random() * snowCanvas.width; }
-    brush.beginPath(); brush.arc(f.x, f.y, f.r, 0, 6.283); brush.fill();
+    f.y += f.v; f.p += 0.02; f.rot += 0.04;
+    f.x += Math.sin(f.p) * (kind === 'leaves' ? 0.9 : kind === 'bubbles' ? 0.35 : 0.45);
+    if (f.v > 0 ? f.y > snowCanvas.height + 12 : f.y < -14) Object.assign(f, newParticle(kind, false));
+    if (kind === 'snow') {
+      brush.fillStyle = lightTheme ? 'rgba(120,160,225,.85)' : 'rgba(255,255,255,.88)';
+      brush.beginPath(); brush.arc(f.x, f.y, f.r, 0, 6.283); brush.fill();
+    } else if (kind === 'bubbles') {
+      brush.strokeStyle = lightTheme ? 'rgba(20,120,190,.55)' : 'rgba(160,230,255,.6)';
+      brush.lineWidth = 1.3;
+      brush.beginPath(); brush.arc(f.x, f.y, f.r, 0, 6.283); brush.stroke();
+    } else if (kind === 'embers') {
+      brush.globalAlpha = 0.45 + 0.45 * Math.sin(f.p * 3);
+      brush.fillStyle = f.c;
+      brush.beginPath(); brush.arc(f.x, f.y, f.r, 0, 6.283); brush.fill();
+      brush.globalAlpha = 1;
+    } else {
+      brush.save();
+      brush.translate(f.x, f.y); brush.rotate(f.rot);
+      brush.fillStyle = f.c;
+      if (kind === 'confetti') brush.fillRect(-f.r, -f.r / 2, f.r * 2, f.r);
+      else { brush.beginPath(); brush.ellipse(0, 0, f.r, f.r / 2, 0, 0, 6.283); brush.fill(); }
+      brush.restore();
+    }
   }
   requestAnimationFrame(snowTick);
 }
-function setXmas(on, remember) {
-  xmasOn = on;
-  if (remember) xmasStore.set(on ? 'on' : 'off');
-  document.body.classList.toggle('xmas', on);
-  for (const b of document.querySelectorAll('.xmasBtn')) b.setAttribute('aria-pressed', String(on));
-  const start = on && !calm.matches;
-  if (on) { buildGarland(); sizeSnow(); }
+
+// How long until the look's special day, in plain words
+function countdownText(now, name) {
+  const info = LOOKS[name];
+  if (!info?.date) return '';
+  const [m, d] = info.date;
+  if (now.getMonth() === m && now.getDate() === d && name !== 'newyear') return `${info.emoji} ${info.hello} It's today`;
+  if (now.getMonth() === m && now.getDate() === d) return `${info.emoji} ${info.hello}`;
+  let year = now.getFullYear();
+  let target = new Date(year, m, d);
+  if (target <= now) { year++; target = new Date(year, m, d); }
+  const left = Math.max(0, Math.floor((target - now) / 1000));
+  const days = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), min = Math.floor(left % 3600 / 60), sec = left % 60;
+  const day = days === 1 ? 'day' : 'days';
+  const time = days > 0 ? `${days} ${day} ${h}h ${String(min).padStart(2, '0')}m` : `${h}h ${String(min).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s`;
+  return `${info.emoji} ${time} until ${info.until ? info.until(year) : info.name}`;
+}
+let countTimer = null;
+function drawCountdown() {
+  const text = fxOn ? countdownText(new Date(), look) : '';
+  for (const id of ['countdown', 'authCountdown']) { $(id).hidden = !text; if ($(id).textContent !== text) $(id).textContent = text; }
+}
+
+function applyLook(remember) {
+  const info = LOOKS[look];
+  const cls = document.body.classList;
+  for (const c of [...cls]) if (c.startsWith('look-')) cls.remove(c);
+  cls.toggle('xmas', look === 'christmas');
+  if (look !== 'none' && look !== 'christmas') cls.add('look-' + look);
+  if (look === 'custom') {
+    document.body.style.setProperty('--look', customColor);
+    document.body.style.setProperty('--look2', `color-mix(in srgb, ${customColor} 55%, #7c3aed)`);
+  } else { document.body.style.removeProperty('--look'); document.body.style.removeProperty('--look2'); }
+  if (remember) { lookStore.set('bluechat-look', look); lookStore.set('bluechat-xmas', look === 'christmas' ? 'on' : 'off'); }
+  const kind = fxOn ? info.effect || null : null;
+  if (kind !== effectName) { effectName = kind; flakes = []; }
+  cls.toggle('fx-off', !fxOn);
+  const start = !!kind && !calm.matches;
+  if (look === 'christmas') buildGarland();
+  if (kind) sizeSnow();
   if (start && !snowing) { snowing = true; requestAnimationFrame(snowTick); }
   if (!start) { snowing = false; brush.clearRect(0, 0, snowCanvas.width, snowCanvas.height); }
+  clearInterval(countTimer);
+  drawCountdown();
+  if (fxOn && info.date) countTimer = setInterval(drawCountdown, 1000);
+  for (const b of document.querySelectorAll('.lookCard')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
 }
-for (const b of document.querySelectorAll('.xmasBtn')) b.onclick = () => setXmas(!xmasOn, true);
+function drawLookCards() {
+  $('lookGrid').replaceChildren(...Object.entries(LOOKS).filter(([k]) => k !== 'custom').map(([key, info]) => {
+    const b = make('button', '', 'lookCard');
+    b.type = 'button';
+    b.dataset.look = key;
+    const sw = make('span', info.emoji || '', 'sw');
+    sw.style.background = `linear-gradient(135deg,${info.sw[0]},${info.sw[1]})`;
+    const text = make('span', '');
+    text.append(make('b', info.name), make('small', info.note));
+    b.append(sw, text);
+    b.onclick = () => { look = key; applyLook(true); };
+    return b;
+  }));
+}
+for (const b of document.querySelectorAll('.xmasBtn')) b.onclick = () => $('lookDialog').showModal();
+$('lookClose').onclick = () => $('lookDialog').close();
+$('lookDialog').onclick = (e) => { if (e.target === $('lookDialog')) $('lookDialog').close(); };
+$('lookColor').value = customColor;
+$('lookColor').oninput = () => {
+  if (!hexOk($('lookColor').value)) return;
+  customColor = $('lookColor').value;
+  lookStore.set('bluechat-look-color', customColor);
+  look = 'custom';
+  applyLook(true);
+};
+$('fxToggle').checked = fxOn;
+$('fxToggle').onchange = () => { fxOn = $('fxToggle').checked; lookStore.set('bluechat-fx', fxOn ? 'on' : 'off'); applyLook(false); };
 let resizeTimer;
-addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (xmasOn) { buildGarland(); sizeSnow(); } }, 150); });
-calm.addEventListener?.('change', () => setXmas(xmasOn, false));
-setXmas(xmasOn, false);
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (look === 'christmas') buildGarland(); if (effectName) sizeSnow(); }, 150); });
+calm.addEventListener?.('change', () => applyLook(false));
+drawLookCards();
+applyLook(false);
 
 // ---------- Controller support ----------
 const hasPad = () => [...navigator.getGamepads()].some(Boolean);
