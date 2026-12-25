@@ -175,7 +175,7 @@ function fileInfo(id) {
 }
 
 // Short plain-text description of a message (chat list, notifications, reply quotes)
-const describe = (m) => m.text || (m.voice ? '🎤 Voice message' : m.poll ? '📊 ' + m.poll.question : m.file ? '📎 ' + (db.files[m.file]?.name || 'File') : '');
+const describe = (m) => m.text || (m.gif ? '🖼 GIF' : m.voice ? '🎤 Voice message' : m.poll ? '📊 ' + m.poll.question : m.file ? '📎 ' + (db.files[m.file]?.name || 'File') : '');
 
 function removeFile(id) {
   try { fs.unlinkSync(path.join(UPLOAD_DIR, id)); } catch { /* already gone */ }
@@ -368,6 +368,75 @@ const looks = (names) => {
   }
   return out;
 };
+
+// ---------- GIFs (from KLIPY) ----------
+// The key lives in the KLIPY_API_KEY setting of the host, never in this file or in the page.
+const klipyKey = () => String(process.env.KLIPY_API_KEY || '').trim();
+const KLIPY_BASE = (process.env.KLIPY_BASE || 'https://api.klipy.com/api/v1').replace(/\/+$/, '');
+const gifCache = new Map(); // "query|page" -> { time, data }: repeat searches cost no extra call
+const gifSeen = new Set(); // GIF addresses the library handed out, so only those can be sent
+const gifUse = new Map(); // user -> times of recent library calls
+const urlOf = (x) => (typeof x === 'string' ? x : x && typeof x.url === 'string' ? x.url : '');
+function gifFile(item, format, sizes) {
+  const files = item.file || item.files || {};
+  const candidates = [...sizes.map((size) => files[size]?.[format]), files[format]];
+  for (const c of candidates) {
+    const url = urlOf(c);
+    if (url && url.length <= 500 && /^https:\/\//i.test(url)) return { url, w: Math.min(4000, Math.max(0, Math.round(Number(c.width) || 0))), h: Math.min(4000, Math.max(0, Math.round(Number(c.height) || 0))) };
+  }
+  return null;
+}
+function gifFrom(item) {
+  if (!item || typeof item !== 'object') return null;
+  const full = gifFile(item, 'gif', ['md', 'sm', 'hd', 'xs']);
+  if (!full) return null;
+  const small = gifFile(item, 'gif', ['xs', 'sm', 'md']) || full;
+  gifSeen.add(full.url);
+  if (gifSeen.size > 20000) gifSeen.delete(gifSeen.values().next().value);
+  return { url: full.url, w: full.w, h: full.h, preview: small.url, title: clean(item.title || item.slug || '', 80) };
+}
+function checkGif(g) {
+  if (!g || typeof g !== 'object' || typeof g.url !== 'string') fail('Pick a GIF from the library');
+  let u;
+  try { u = new URL(g.url); } catch { fail('Pick a GIF from the library'); }
+  const host = u.hostname.toLowerCase();
+  // Only addresses the library gave out (or that live on klipy.com) can be sent as GIFs
+  const known = gifSeen.has(g.url) || host === 'klipy.com' || host.endsWith('.klipy.com');
+  if (u.protocol !== 'https:' || g.url.length > 500 || u.username || u.password || !known) fail('Pick a GIF from the library');
+  const dim = (v) => Math.min(4000, Math.max(0, Math.round(Number(v) || 0)));
+  return { url: g.url, w: dim(g.w), h: dim(g.h), title: clean(g.title, 80) };
+}
+async function klipyList(user, body) {
+  if (!klipyKey()) fail('GIFs are not set up on this server yet');
+  const q = clean(body.q, 60);
+  const page = Math.min(20, Math.max(1, Math.round(Number(body.page)) || 1));
+  const cacheKey = q.toLowerCase() + '|' + page;
+  const hit = gifCache.get(cacheKey);
+  if (hit && Date.now() - hit.time < (q ? 5 : 15) * 60000) return hit.data;
+  // Each person can ask the library up to 30 times a minute
+  const now = Date.now();
+  const used = (gifUse.get(user) || []).filter((t) => now - t < 60000);
+  if (used.length >= 30) fail('Slow down a little and try again in a moment');
+  used.push(now);
+  gifUse.set(user, used);
+  const params = new URLSearchParams({ per_page: '24', page: String(page), rating: 'pg-13', customer_id: crypto.createHash('sha256').update(user).digest('hex').slice(0, 16) });
+  if (q) params.set('q', q);
+  let reply;
+  try {
+    reply = await fetchLimited(`${KLIPY_BASE}/${encodeURIComponent(klipyKey())}/gifs/${q ? 'search' : 'trending'}?${params}`, { max: 900000, accept: 'application/json' });
+    if (reply.cut) throw new Error('too big');
+  } catch (error) {
+    console.error('GIF library error:', String(error.message || error).replace(klipyKey(), '***'));
+    fail('The GIF library is not answering. Try again in a moment');
+  }
+  let json;
+  try { json = JSON.parse(reply.body.toString('utf8')); } catch { fail('The GIF library sent something unreadable'); }
+  const list = [json?.data?.data, json?.data, json?.results, json?.data?.results].find(Array.isArray) || [];
+  const data = { gifs: list.map(gifFrom).filter(Boolean), more: !!(json?.data?.has_next ?? json?.has_next) };
+  gifCache.set(cacheKey, { time: Date.now(), data });
+  if (gifCache.size > 300) gifCache.delete(gifCache.keys().next().value);
+  return data;
+}
 
 // ---------- Link previews ----------
 // The server fetches the page (never the browser), only from public internet addresses:
@@ -665,7 +734,7 @@ const actions = {
       id: c.id, name: c.name, emoji: c.emoji || '', color: hueOf(c.color), owner: communityOwner(c), count: c.members.length,
       groups: groupsIn(c).map((g) => ({ id: g.id, name: g.name, emoji: g.emoji || '', color: hueOf(g.color), count: g.members.length, joined: g.members.includes(username), general: c.general === g.id })),
     }));
-    return { username, chats: sorted, communities, muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
+    return { username, chats: sorted, communities, gifOn: !!klipyKey(), muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
   },
 
   // Works for a private chat ({ with: name }) and a group ({ group: id })
@@ -687,6 +756,10 @@ const actions = {
       if (text || body.fileId) fail('A poll cannot also have text or a file');
       message.poll = makePoll(body.poll);
     }
+    if (body.gif !== undefined) {
+      if (text || body.fileId || body.poll !== undefined) fail('A GIF cannot also have text, a file or a poll');
+      message.gif = checkGif(body.gif);
+    }
     if (body.fileId) {
       const f = db.files[body.fileId];
       if (!f || f.owner !== from || f.used) fail('The upload expired. Attach the file again');
@@ -699,7 +772,7 @@ const actions = {
       f.used = true;
       message.file = body.fileId;
     }
-    if (!text && !message.file && !message.poll) fail('Type a message or attach a file');
+    if (!text && !message.file && !message.poll && !message.gif) fail('Type a message or attach a file');
     if (typeof body.replyTo === 'string') {
       const quoted = db.messages.find((x) => x.id === body.replyTo);
       // Quote a message from this same conversation only; if it is gone, send normally
@@ -955,6 +1028,11 @@ const actions = {
     return { id: group.id };
   },
 
+  // Search the GIF library (an empty search shows what is trending)
+  gifs(body) {
+    return klipyList(currentUser(body), body);
+  },
+
   // ---------- Notifications ----------
   pushInfo(body) {
     currentUser(body);
@@ -1088,7 +1166,8 @@ const actions = {
       message.to = body.with; message.read = false;
     }
     if (src.file) { message.file = copyUpload(src.file, from); if (src.voice) message.voice = src.voice; }
-    if (!message.text && !message.file) fail('Nothing to forward');
+    if (src.gif) message.gif = { ...src.gif };
+    if (!message.text && !message.file && !message.gif) fail('Nothing to forward');
     post(message);
     return {};
   },
@@ -1140,7 +1219,7 @@ const actions = {
     const name = currentUser(body);
     const m = visibleMessage(body.id, name);
     if (m.from !== name) fail('You can only edit your own messages');
-    if (m.poll || m.voice) fail('This kind of message cannot be edited');
+    if (m.poll || m.voice || m.gif) fail('This kind of message cannot be edited');
     const text = String(body.text ?? '').trim();
     if (!text) fail('A message cannot be empty. Delete it instead');
     if (text.length > 500) fail('Messages can be up to 500 characters');
@@ -1205,7 +1284,7 @@ const actions = {
       users: Object.entries(db.users).map(([username, u]) => ({ username, banned: !!u.banned })),
       messages: db.messages.slice(-100).reverse().map((m) => ({
         ...m,
-        text: m.text || (m.voice || m.poll ? describe(m) : ''),
+        text: m.text || (m.voice || m.poll || m.gif ? describe(m) : ''),
         to: m.group ? '#' + (db.groups.find((g) => g.id === m.group)?.name || 'deleted group') : m.to,
         fileName: m.file && db.files[m.file]?.name,
       })),
@@ -1438,11 +1517,15 @@ http.createServer((req, res) => {
   });
   req.on('end', () => {
     if (tooBig) return;
-    try {
-      send(200, 'application/json', JSON.stringify(actions[name](cleanNames(JSON.parse(raw)))));
-    } catch (error) {
+    const failed = (error) => {
       if (!(error instanceof Problem) && !(error instanceof SyntaxError)) console.error(error);
       send(400, 'application/json', JSON.stringify({ error: error instanceof Problem ? error.message : 'Bad request' }));
-    }
+    };
+    try {
+      const out = actions[name](cleanNames(JSON.parse(raw)));
+      // A few actions (the GIF library) wait for another website
+      if (out && typeof out.then === 'function') out.then((v) => send(200, 'application/json', JSON.stringify(v)), failed);
+      else send(200, 'application/json', JSON.stringify(out));
+    } catch (error) { failed(error); }
   });
 }).listen(PORT, HOST, () => console.log(`BlueChat running at http://localhost:${PORT}`));
