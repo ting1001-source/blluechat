@@ -208,6 +208,18 @@
   #chatText { flex:1; min-width:0; resize:none; min-height:42px; max-height:140px; padding:11px 16px; border-radius:22px; border:1px solid var(--line); background:var(--panel2); line-height:1.35; }
   #chatText:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px #3b82f63a; }
   #count { position:absolute; right:70px; top:-18px; font-size:11px; color:var(--muted); }
+  #gifBtn { font-size:12px; font-weight:800; letter-spacing:.3px; width:auto; padding:0 9px; border:1.5px solid currentColor; border-radius:8px; height:26px; align-self:center; }
+  #gifPanel { position:absolute; left:12px; right:12px; bottom:70px; z-index:5; max-width:460px; height:min(420px,60dvh); display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:18px; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); animation:pop .2s ease; }
+  #gifPanel[hidden] { display:none; }
+  #gifSearch { width:100%; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); }
+  #gifGrid { flex:1; min-height:0; overflow:auto; columns:2; column-gap:6px; }
+  #gifGrid button { display:block; width:100%; margin:0 0 6px; padding:0; border:0; border-radius:10px; overflow:hidden; cursor:pointer; background:var(--panel2); break-inside:avoid; }
+  #gifGrid button img { display:block; width:100%; height:auto; }
+  #gifGrid button:focus-visible { outline:3px solid var(--accent); }
+  #gifState { text-align:center; color:var(--muted); padding:18px 8px; column-span:all; }
+  #gifMore { column-span:all; width:100%; margin:4px 0; }
+  #gifPanel small { color:var(--muted); text-align:right; }
+  .gifmsg { display:block; max-width:min(300px,100%); height:auto; border-radius:14px; background:var(--panel2); }
   #emojis { position:absolute; left:12px; bottom:70px; z-index:4; display:grid; grid-template-columns:repeat(8,1fr); gap:2px; padding:10px; border-radius:18px; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); animation:pop .2s ease; }
   #emojis button { border:0; background:transparent; font-size:22px; width:38px; height:38px; border-radius:10px; cursor:pointer; }
   #emojis button:hover { background:var(--hover); }
@@ -627,9 +639,15 @@
       <div class="composer">
         <span id="count"></span>
         <div id="emojis" hidden></div>
+        <div id="gifPanel" hidden>
+          <input id="gifSearch" type="search" placeholder="Search GIFs" autocomplete="off" aria-label="Search GIFs">
+          <div id="gifGrid" role="list"></div>
+          <small>Powered by KLIPY</small>
+        </div>
         <div id="mentionBox" hidden role="listbox"></div>
         <button id="attachBtn" class="icon" aria-label="Attach a file" title="Attach a file" data-icon="attach"></button>
         <button id="emojiBtn" class="icon" aria-label="Emoji" title="Emoji" data-icon="smile"></button>
+        <button id="gifBtn" class="icon" type="button" aria-label="Send a GIF" title="Send a GIF">GIF</button>
         <textarea id="chatText" rows="1" placeholder="Type a message" maxlength="500" autocomplete="off"></textarea>
         <button id="micBtn" class="icon primary" aria-label="Record a voice message" title="Record a voice message" data-icon="mic" hidden></button>
         <button id="sendBtn" class="icon primary" aria-label="Send" title="Send" data-icon="send" disabled></button>
@@ -1226,6 +1244,7 @@ let sticky = true; // keep the view at the bottom while new things arrive
 let chats = [];
 let chatList = '';
 let communities = [];
+let gifOn = false;
 let closedComms = new Set(); // folders the person collapsed; new ones start open
 try { const saved = JSON.parse(localStorage.getItem('bluechat-folders-closed') || 'null'); if (Array.isArray(saved)) closedComms = new Set(saved.filter((x) => typeof x === 'string')); } catch { /* storage blocked */ }
 let unreadTotal = 0;
@@ -1358,6 +1377,7 @@ function showChats(next) {
 }
 
 function closeChat() {
+  $('gifPanel').hidden = true;
   closeMentions();
   setEdit(null);
   cancelRecording();
@@ -1477,6 +1497,18 @@ function message(m, first, last, isNew) {
       card.append(fileIcon, names, get);
       bubble.append(card);
     }
+  }
+  if (m.gif && /^https:\/\//i.test(m.gif.url)) {
+    bubble.classList.add('media');
+    const img = document.createElement('img');
+    img.className = 'gifmsg';
+    img.src = m.gif.url;
+    img.alt = m.gif.title ? 'GIF: ' + m.gif.title : 'GIF';
+    img.loading = 'lazy';
+    if (m.gif.w && m.gif.h) { img.width = m.gif.w; img.height = m.gif.h; img.style.aspectRatio = m.gif.w + ' / ' + m.gif.h; }
+    img.onload = () => { if (sticky) scrollDown(); };
+    img.onerror = () => img.replaceWith(make('span', 'GIF unavailable', 'muted'));
+    bubble.append(img);
   }
   if (m.text) {
     const text = make('span', '');
@@ -1637,6 +1669,7 @@ async function loadChat() {
 }
 
 async function openChat(wanted, jump) {
+  $('gifPanel').hidden = true;
   cancelRecording();
   setEdit(null);
   setReply(null);
@@ -1679,6 +1712,7 @@ async function refresh() {
   profiles = { ...profiles, ...me.profiles };
   mine = me.mine;
   communities = me.communities || [];
+  gifOn = !!me.gifOn;
   $('who').textContent = me.username;
   if (mine.status !== undefined && $('meAvatar').dataset.sig !== JSON.stringify(me.profiles[me.username] || {}) + me.username) {
     $('meAvatar').dataset.sig = JSON.stringify(me.profiles[me.username] || {}) + me.username;
@@ -1718,7 +1752,7 @@ function closeMenu() {
   menuButton?.classList.remove('open');
   menuMsg = menuButton = null;
 }
-const preview = (m) => m.text || (m.voice ? '🎤 Voice message' : m.poll ? '📊 ' + m.poll.question : m.file ? '📎 ' + m.file.name : '');
+const preview = (m) => m.text || (m.gif ? '🖼 GIF' : m.voice ? '🎤 Voice message' : m.poll ? '📊 ' + m.poll.question : m.file ? '📎 ' + m.file.name : '');
 function openMenu(m, button, mine) {
   const same = menuMsg && menuMsg.id === m.id;
   closeMenu();
@@ -2199,6 +2233,75 @@ $('emojis').replaceChildren(...EMOJI.map((e) => {
 }));
 $('emojiBtn').onclick = (e) => { e.stopPropagation(); $('emojis').hidden = !$('emojis').hidden; };
 document.addEventListener('click', (e) => { if (!$('emojis').contains(e.target)) $('emojis').hidden = true; });
+
+// ---------- GIF library ----------
+const gifPanel = $('gifPanel');
+let gifQuery = '', gifPage = 1, gifTimer, gifSeq = 0;
+function gifMessage(text) {
+  const note = make('p', text, '');
+  note.id = 'gifState';
+  $('gifGrid').replaceChildren(note);
+}
+async function loadGifs(fresh) {
+  const seq = ++gifSeq;
+  if (fresh) { gifPage = 1; gifMessage('Loading…'); }
+  try {
+    const { gifs, more } = await api('gifs', { q: gifQuery, page: gifPage });
+    if (seq !== gifSeq) return; // a newer search replaced this one
+    if (fresh) $('gifGrid').replaceChildren();
+    $('gifMore')?.remove();
+    if (!gifs.length && fresh) return gifMessage(gifQuery ? 'No GIFs found. Try another word.' : 'No GIFs to show right now.');
+    for (const g of gifs) {
+      const b = make('button', '');
+      b.type = 'button';
+      b.setAttribute('role', 'listitem');
+      b.title = b.ariaLabel = g.title ? 'Send GIF: ' + g.title : 'Send this GIF';
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = '';
+      if (g.w && g.h) img.style.aspectRatio = g.w + ' / ' + g.h;
+      if (/^https:\/\//i.test(g.preview)) img.src = g.preview;
+      b.append(img);
+      onClick(b, async () => {
+        if (!target) throw new Error('Open a chat first');
+        await api('send', { ...target, gif: { url: g.url, w: g.w, h: g.h, title: g.title }, replyTo: replyTo?.id });
+        gifPanel.hidden = true;
+        setReply(null);
+        sticky = true;
+        await refresh();
+        scrollDown();
+      });
+      $('gifGrid').append(b);
+    }
+    if (more) {
+      const m = make('button', 'Load more', 'btn ghost');
+      m.id = 'gifMore';
+      m.type = 'button';
+      m.onclick = () => { gifPage++; m.disabled = true; loadGifs(false); };
+      $('gifGrid').append(m);
+    }
+  } catch (error) {
+    if (seq !== gifSeq) return;
+    if (fresh) gifMessage(error.message);
+    else { $('gifMore')?.remove(); toast(error.message); }
+  }
+}
+function openGifs() {
+  $('emojis').hidden = true;
+  gifPanel.hidden = false;
+  if (!gifOn) { gifQuery = ''; $('gifSearch').disabled = true; return gifMessage('GIFs are not set up on this server yet.'); }
+  $('gifSearch').disabled = false;
+  $('gifSearch').focus();
+  if (!$('gifGrid').querySelector('button')) { gifQuery = $('gifSearch').value.trim(); loadGifs(true); }
+}
+$('gifBtn').onclick = (e) => { e.stopPropagation(); if (gifPanel.hidden) openGifs(); else gifPanel.hidden = true; };
+$('gifSearch').oninput = () => {
+  clearTimeout(gifTimer);
+  gifTimer = setTimeout(() => { const q = $('gifSearch').value.trim(); if (q === gifQuery) return; gifQuery = q; loadGifs(true); }, 450); // waits until typing stops
+};
+$('gifSearch').onkeydown = (e) => { if (e.key === 'Escape') { gifPanel.hidden = true; input.focus(); } };
+document.addEventListener('click', (e) => { if (!gifPanel.hidden && !gifPanel.contains(e.target)) gifPanel.hidden = true; });
+$('emojiBtn').addEventListener('click', () => { gifPanel.hidden = true; });
 
 onClick('sendBtn', async () => {
   if (!target) throw new Error('Open a chat first');
