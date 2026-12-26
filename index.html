@@ -208,11 +208,33 @@
   #chatText { flex:1; min-width:0; resize:none; min-height:42px; max-height:140px; padding:11px 16px; border-radius:22px; border:1px solid var(--line); background:var(--panel2); line-height:1.35; }
   #chatText:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px #3b82f63a; }
   #count { position:absolute; right:70px; top:-18px; font-size:11px; color:var(--muted); }
+  #callOverlay { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:24px 16px; border:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; color:#fff; background:linear-gradient(165deg,#0a1124,color-mix(in srgb,var(--accent) 38%,#0a1124)); }
+  #callOverlay:popover-open { display:flex; }
+  #callAvatar .avatar { --s:132px; box-shadow:0 0 0 8px #ffffff14; }
+  #callName { margin:14px 0 0; font-size:28px; overflow-wrap:anywhere; }
+  #callStatus { margin:0; font-size:17px; color:#ffffffcc; font-variant-numeric:tabular-nums; min-height:1.4em; }
+  #callButtons { display:flex; gap:34px; margin-top:44px; }
+  .callAct { display:grid; justify-items:center; gap:8px; background:none; border:0; color:#fff; font-weight:600; cursor:pointer; }
+  .callAct[hidden] { display:none; }
+  .callAct span.ring { width:66px; height:66px; border-radius:50%; display:grid; place-items:center; background:#ffffff26; transition:background .15s, transform .1s; }
+  .callAct span.ring svg { width:28px; height:28px; }
+  .callAct:hover span.ring { background:#ffffff40; }
+  .callAct:active span.ring { transform:scale(.94); }
+  .callAct:focus-visible span.ring { outline:3px solid #fff; outline-offset:3px; }
+  .callAct.bad span.ring { background:#e5384f; }
+  .callAct.good span.ring { background:#22b45f; }
+  .callAct[aria-pressed="true"] span.ring { background:#fff; color:#111; }
+  @media (prefers-reduced-motion:no-preference) { #callOverlay.ringing #callAvatar .avatar { animation:callPulse 1.6s ease-out infinite; } }
+  @keyframes callPulse { 0% { box-shadow:0 0 0 0 #ffffff55; } 100% { box-shadow:0 0 0 34px #ffffff00; } }
   #gifBtn { font-size:12px; font-weight:800; letter-spacing:.3px; width:auto; padding:0 9px; border:1.5px solid currentColor; border-radius:8px; height:26px; align-self:center; }
   #gifPanel { position:absolute; left:12px; right:12px; bottom:70px; z-index:5; max-width:460px; height:min(420px,60dvh); display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:18px; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); animation:pop .2s ease; }
   #gifPanel[hidden] { display:none; }
   #gifSearch { width:100%; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); }
-  #gifGrid { flex:1; min-height:0; overflow:auto; columns:2; column-gap:6px; }
+  #gifChips { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+  #gifChips::-webkit-scrollbar { display:none; }
+  #gifChips button { flex:none; padding:6px 12px; border-radius:16px; border:1px solid var(--line); background:var(--panel2); color:var(--text); font-weight:600; font-size:13px; cursor:pointer; }
+  #gifChips button[aria-pressed="true"] { background:var(--grad); color:#fff; border-color:transparent; }
+  #gifGrid { flex:1; overscroll-behavior:contain; min-height:0; overflow:auto; columns:2; column-gap:6px; }
   #gifGrid button { display:block; width:100%; margin:0 0 6px; padding:0; border:0; border-radius:10px; overflow:hidden; cursor:pointer; background:var(--panel2); break-inside:avoid; }
   #gifGrid button img { display:block; width:100%; height:auto; }
   #gifGrid button:focus-visible { outline:3px solid var(--accent); }
@@ -620,6 +642,7 @@
         <button id="backBtn" class="icon" aria-label="Back to chats" data-icon="back"></button>
         <span id="headAvatar"></span>
         <div class="titles"><h2 id="chatTitle">No chat open</h2><p id="members" class="muted"></p></div>
+        <button id="callBtn" class="icon" aria-label="Start a voice call" title="Voice call" data-icon="phone" hidden></button>
         <button id="pollBtn" class="icon" aria-label="Create a poll" title="Create a poll" data-icon="poll"></button>
         <button id="infoBtn" class="icon" aria-label="Chat info" title="Chat info" data-icon="info"></button>
       </header>
@@ -641,6 +664,7 @@
         <div id="emojis" hidden></div>
         <div id="gifPanel" hidden>
           <input id="gifSearch" type="search" placeholder="Search GIFs" autocomplete="off" aria-label="Search GIFs">
+          <div id="gifChips"></div>
           <div id="gifGrid" role="list"></div>
           <small>Powered by KLIPY</small>
         </div>
@@ -746,6 +770,19 @@
   <div id="starList" class="listRows"></div>
   <button id="starClose" class="btn ghost block">Close</button>
 </dialog>
+
+<div id="callOverlay" popover="manual" role="dialog" aria-modal="true" aria-labelledby="callName">
+  <div id="callAvatar"></div>
+  <h2 id="callName"></h2>
+  <p id="callStatus" role="status" aria-live="polite"></p>
+  <div id="callButtons">
+    <button id="callMute" class="callAct" type="button" aria-pressed="false" hidden><span class="ring" data-icon="mic"></span><span>Mute</span></button>
+    <button id="callDecline" class="callAct bad" type="button" hidden><span class="ring" data-icon="phoneOff"></span><span>Decline</span></button>
+    <button id="callAccept" class="callAct good" type="button" hidden><span class="ring" data-icon="phone"></span><span>Answer</span></button>
+    <button id="callHang" class="callAct bad" type="button" hidden><span class="ring" data-icon="phoneOff"></span><span>End call</span></button>
+  </div>
+  <audio id="callAudio" autoplay playsinline></audio>
+</div>
 
 <dialog id="lookDialog">
   <h2>Choose a look</h2>
@@ -879,6 +916,9 @@ const ICONS = {
   reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  phoneOff: '<path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/>',
+  micOff: '<line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
   mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
   play: '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>',
   pause: '<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>',
@@ -1236,6 +1276,7 @@ document.addEventListener('visibilitychange', comeBack);
 
 // ---------- Chat state ----------
 let target = null; // { with: name } for a private chat, { group: id } for a group
+let call = null; // the voice call in progress: { id, peer, role, state, stream, pc, after, queued, connectedAt, ... }
 let myName = '';
 let shown = '';
 let shownMembers = '';
@@ -1370,7 +1411,7 @@ function showChats(next) {
   announce(next);
   unreadTotal = total;
   seeded = true;
-  document.title = (total ? `(${total}) ` : '') + 'BlueChat';
+  document.title = call?.role === 'callee' && !call.pc ? `📞 ${call.peer} is calling…` : (total ? `(${total}) ` : '') + 'BlueChat';
   setBadge(total);
   chats = next;
   renderChats();
@@ -1378,6 +1419,7 @@ function showChats(next) {
 
 function closeChat() {
   $('gifPanel').hidden = true;
+  setTimeout(updateCallBtn);
   closeMentions();
   setEdit(null);
   cancelRecording();
@@ -1395,6 +1437,7 @@ function closeChat() {
 }
 
 function clearChat() {
+  if (call) finishCall('ended', '');
   closeChat();
   setPicked(null);
   $('chatText').value = '';
@@ -1676,6 +1719,7 @@ async function openChat(wanted, jump) {
   pins = []; pinAt = 0; drawPins();
   const result = await api('chat', wanted); // stops here if there is no such user or group
   target = wanted.group ? { group: wanted.group } : { with: result.name };
+  updateCallBtn();
   shown = shownMembers = '';
   seen = new Set();
   input.value = loadDraft();
@@ -1713,6 +1757,8 @@ async function refresh() {
   mine = me.mine;
   communities = me.communities || [];
   gifOn = !!me.gifOn;
+  if (me.call && !call && callSupported) showIncoming(me.call);
+  else if (!me.call && call?.role === 'callee' && !call.pc && !call.accepting) { const who = call.peer; finishCall('missed', 'Missed call', true); toast('Missed call from ' + who); }
   $('who').textContent = me.username;
   if (mine.status !== undefined && $('meAvatar').dataset.sig !== JSON.stringify(me.profiles[me.username] || {}) + me.username) {
     $('meAvatar').dataset.sig = JSON.stringify(me.profiles[me.username] || {}) + me.username;
@@ -2236,7 +2282,7 @@ document.addEventListener('click', (e) => { if (!$('emojis').contains(e.target))
 
 // ---------- GIF library ----------
 const gifPanel = $('gifPanel');
-let gifQuery = '', gifPage = 1, gifTimer, gifSeq = 0;
+let gifQuery = '', gifPage = 1, gifTimer, gifSeq = 0, gifMore = false, gifBusy = false;
 function gifMessage(text) {
   const note = make('p', text, '');
   note.id = 'gifState';
@@ -2244,12 +2290,11 @@ function gifMessage(text) {
 }
 async function loadGifs(fresh) {
   const seq = ++gifSeq;
-  if (fresh) { gifPage = 1; gifMessage('Loading…'); }
+  if (fresh) { gifPage = 1; gifMore = false; gifBusy = true; gifMessage('Loading…'); }
   try {
     const { gifs, more } = await api('gifs', { q: gifQuery, page: gifPage });
     if (seq !== gifSeq) return; // a newer search replaced this one
     if (fresh) $('gifGrid').replaceChildren();
-    $('gifMore')?.remove();
     if (!gifs.length && fresh) return gifMessage(gifQuery ? 'No GIFs found. Try another word.' : 'No GIFs to show right now.');
     for (const g of gifs) {
       const b = make('button', '');
@@ -2273,18 +2318,39 @@ async function loadGifs(fresh) {
       });
       $('gifGrid').append(b);
     }
-    if (more) {
-      const m = make('button', 'Load more', 'btn ghost');
-      m.id = 'gifMore';
-      m.type = 'button';
-      m.onclick = () => { gifPage++; m.disabled = true; loadGifs(false); };
-      $('gifGrid').append(m);
-    }
+    gifMore = !!more;
+    gifBusy = false;
+    fillGifs(); // a tall panel may need the next page straight away
   } catch (error) {
     if (seq !== gifSeq) return;
+    gifBusy = false;
+    gifMore = false;
     if (fresh) gifMessage(error.message);
-    else { $('gifMore')?.remove(); toast(error.message); }
+    else toast(error.message);
   }
+}
+// Keeps loading the next page while the person scrolls down
+function fillGifs() {
+  const grid = $('gifGrid');
+  if (gifBusy || !gifMore || gifPanel.hidden) return;
+  if (grid.scrollHeight - grid.scrollTop - grid.clientHeight < 240) { gifBusy = true; gifPage++; loadGifs(false); }
+}
+$('gifGrid').onscroll = fillGifs;
+const GIF_TOPICS = ['Trending', 'Funny', 'Happy', 'Love', 'LOL', 'Wow', 'Sad', 'Angry', 'Thumbs up', 'Dance', 'Birthday', 'Thank you', 'Good night'];
+function drawGifChips() {
+  $('gifChips').replaceChildren(...GIF_TOPICS.map((t, i) => {
+    const b = make('button', t);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String((i === 0 && !gifQuery) || t.toLowerCase() === gifQuery.toLowerCase()));
+    b.onclick = () => {
+      gifQuery = i === 0 ? '' : t;
+      $('gifSearch').value = gifQuery;
+      $('gifGrid').scrollTop = 0;
+      drawGifChips();
+      loadGifs(true);
+    };
+    return b;
+  }));
 }
 function openGifs() {
   $('emojis').hidden = true;
@@ -2292,16 +2358,237 @@ function openGifs() {
   if (!gifOn) { gifQuery = ''; $('gifSearch').disabled = true; return gifMessage('GIFs are not set up on this server yet.'); }
   $('gifSearch').disabled = false;
   $('gifSearch').focus();
+  drawGifChips();
   if (!$('gifGrid').querySelector('button')) { gifQuery = $('gifSearch').value.trim(); loadGifs(true); }
 }
 $('gifBtn').onclick = (e) => { e.stopPropagation(); if (gifPanel.hidden) openGifs(); else gifPanel.hidden = true; };
 $('gifSearch').oninput = () => {
   clearTimeout(gifTimer);
-  gifTimer = setTimeout(() => { const q = $('gifSearch').value.trim(); if (q === gifQuery) return; gifQuery = q; loadGifs(true); }, 450); // waits until typing stops
+  gifTimer = setTimeout(() => { const q = $('gifSearch').value.trim(); if (q === gifQuery) return; gifQuery = q; drawGifChips(); $('gifGrid').scrollTop = 0; loadGifs(true); }, 450); // waits until typing stops
 };
 $('gifSearch').onkeydown = (e) => { if (e.key === 'Escape') { gifPanel.hidden = true; input.focus(); } };
-document.addEventListener('click', (e) => { if (!gifPanel.hidden && !gifPanel.contains(e.target)) gifPanel.hidden = true; });
+// composedPath still lists the panel when the clicked button was redrawn during the click
+document.addEventListener('click', (e) => { if (!gifPanel.hidden && !e.composedPath().includes(gifPanel) && e.target !== $('gifBtn')) gifPanel.hidden = true; });
 $('emojiBtn').addEventListener('click', () => { gifPanel.hidden = true; });
+
+// ---------- Voice calls ----------
+// The sound goes straight between the two devices (WebRTC). The server only passes setup messages.
+const callSupported = !!(window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia);
+const callBox = $('callOverlay');
+const callStatus = (text) => { $('callStatus').textContent = text; };
+function updateCallBtn() {
+  const show = callSupported && !!target?.with;
+  $('callBtn').hidden = !show;
+  $('callBtn').disabled = !!call;
+}
+function callButtons(mode) {
+  $('callMute').hidden = mode !== 'live';
+  $('callHang').hidden = mode !== 'live';
+  $('callAccept').hidden = mode !== 'incoming';
+  $('callDecline').hidden = mode !== 'incoming';
+}
+function showCall(mode, status) {
+  $('callName').textContent = call.peer;
+  $('callAvatar').replaceChildren(avatar(call.peer));
+  callBox.classList.toggle('ringing', call.state === 'ringing');
+  callButtons(mode);
+  callStatus(status);
+  try { if (!callBox.matches(':popover-open')) callBox.showPopover(); } catch { callBox.style.display = 'flex'; }
+  (mode === 'incoming' ? $('callAccept') : $('callHang')).focus();
+  updateCallBtn();
+}
+// Ringtone made with the browser's own sound generator, so there is no sound file to load
+let ringCtx = null, ringTimer = null;
+function tone(freq, at, length) {
+  const osc = ringCtx.createOscillator(), gain = ringCtx.createGain();
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, ringCtx.currentTime + at);
+  gain.gain.exponentialRampToValueAtTime(0.18, ringCtx.currentTime + at + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ringCtx.currentTime + at + length);
+  osc.connect(gain).connect(ringCtx.destination);
+  osc.start(ringCtx.currentTime + at);
+  osc.stop(ringCtx.currentTime + at + length + 0.05);
+}
+function ringStart() {
+  try {
+    ringCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    ringCtx.resume?.();
+    const ring = () => { tone(880, 0, 0.35); tone(660, 0.45, 0.35); };
+    ring();
+    clearInterval(ringTimer);
+    ringTimer = setInterval(ring, 2600);
+  } catch { /* no sound available: the screen still shows the call */ }
+}
+const ringStop = () => { clearInterval(ringTimer); ringTimer = null; };
+const baseTitle = document.title;
+
+async function micStream() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (error) {
+    throw new Error(error.name === 'NotFoundError' ? 'No microphone found on this device' : 'Allow the microphone to make or answer calls');
+  }
+}
+function makePeer(ice, mine) {
+  const pc = new RTCPeerConnection({ iceServers: ice });
+  pc.onicecandidate = (e) => {
+    if (e.candidate && call === mine) api('callSignal', { call: mine.id, kind: 'candidate', data: JSON.stringify(e.candidate) }).catch(() => {});
+  };
+  pc.ontrack = (e) => {
+    $('callAudio').srcObject = e.streams[0];
+    $('callAudio').play?.().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (call !== mine || mine.pc !== pc) return;
+    if (pc.connectionState === 'connected') {
+      clearTimeout(mine.dropTimer);
+      if (!mine.connectedAt) { mine.connectedAt = Date.now(); ringStop(); }
+      callBox.classList.remove('ringing');
+      tickClock();
+    } else if (pc.connectionState === 'disconnected') {
+      callStatus('Reconnecting…');
+      clearTimeout(mine.dropTimer);
+      mine.dropTimer = setTimeout(() => { if (call === mine && pc.connectionState !== 'connected') finishCall('failed'); }, 10000);
+    } else if (pc.connectionState === 'failed') finishCall('failed');
+  };
+  for (const t of mine.stream.getTracks()) pc.addTrack(t, mine.stream);
+  return pc;
+}
+function tickClock() {
+  if (!call?.connectedAt) return;
+  const secs = Math.floor((Date.now() - call.connectedAt) / 1000);
+  callStatus(`Connected · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
+  clearTimeout(call.clock);
+  call.clock = setTimeout(tickClock, 1000);
+}
+
+async function startCall() {
+  if (call || !target?.with) return;
+  const peer = target.with;
+  const stream = await micStream();
+  let started;
+  try { started = await api('callStart', { with: peer }); } catch (error) { stream.getTracks().forEach((t) => t.stop()); throw error; }
+  const mine = call = { id: started.id, peer, role: 'caller', state: 'ringing', stream, after: 0, queued: [], failures: 0 };
+  showCall('live', 'Calling…');
+  try {
+    mine.pc = makePeer(started.ice, mine);
+    await mine.pc.setLocalDescription(await mine.pc.createOffer());
+    await api('callSignal', { call: mine.id, kind: 'offer', data: JSON.stringify(mine.pc.localDescription) });
+  } catch (error) {
+    if (call === mine) finishCall('failed', error.message);
+    return;
+  }
+  syncLoop();
+}
+
+function showIncoming(info) {
+  call = { id: info.id, peer: info.from, role: 'callee', state: 'ringing', after: 0, queued: [], failures: 0 };
+  showCall('incoming', 'Incoming voice call');
+  ringStart();
+  document.title = `📞 ${info.from} is calling…`;
+  if (document.hidden && window.Notification && Notification.permission === 'granted') {
+    showSystem(`${info.from} is calling`, { body: 'Open BlueChat to answer', tag: 'call', renotify: true, icon: '/icon-192.png', data: { with: info.from } }).catch(() => {});
+  }
+}
+async function acceptCall() {
+  const mine = call;
+  if (!mine || mine.role !== 'callee' || mine.pc || mine.accepting) return;
+  mine.accepting = true;
+  try {
+    mine.stream = await micStream();
+    const { ice } = await api('callAccept', { call: mine.id });
+    if (call !== mine) return;
+    ringStop();
+    document.title = baseTitle;
+    mine.state = 'active';
+    mine.pc = makePeer(ice, mine);
+    showCall('live', 'Connecting…');
+    syncLoop();
+  } catch (error) {
+    toast(error.message);
+    if (call === mine) finishCall('declined', '');
+  }
+}
+
+async function handleSignal(mine, sig) {
+  let data;
+  try { data = JSON.parse(sig.data); } catch { return; }
+  const pc = mine.pc;
+  if (!pc) return;
+  const drain = async () => { for (const c of mine.queued.splice(0)) await pc.addIceCandidate(c).catch(() => {}); };
+  if (sig.kind === 'offer' && mine.role === 'callee') {
+    await pc.setRemoteDescription(data);
+    await drain();
+    await pc.setLocalDescription(await pc.createAnswer());
+    await api('callSignal', { call: mine.id, kind: 'answer', data: JSON.stringify(pc.localDescription) });
+  } else if (sig.kind === 'answer' && mine.role === 'caller') {
+    await pc.setRemoteDescription(data);
+    await drain();
+  } else if (sig.kind === 'candidate') {
+    if (pc.remoteDescription) await pc.addIceCandidate(data).catch(() => {});
+    else mine.queued.push(data);
+  }
+}
+async function syncLoop() {
+  const mine = call;
+  if (!mine) return;
+  try {
+    const r = await api('callSync', { call: mine.id, after: mine.after });
+    if (call !== mine) return;
+    mine.failures = 0;
+    for (const sig of r.signals) { mine.after = Math.max(mine.after, sig.n); await handleSignal(mine, sig); }
+    if (r.state === 'ended') return endedElsewhere(r.result);
+    mine.state = r.state;
+    if (!mine.connectedAt) callStatus(r.state === 'ringing' ? 'Ringing…' : 'Connecting…');
+  } catch (error) {
+    if (call !== mine) return;
+    mine.failures++;
+    // Short network blips are ignored; a call the server no longer knows is over
+    if (/not found|log in/i.test(error.message) || mine.failures > 12) return finishCall('failed', 'The call was lost', true);
+  }
+  if (call === mine) mine.poll = setTimeout(syncLoop, 800);
+}
+const CALL_ENDINGS = { declined: 'Call declined', missed: 'No answer', failed: 'Could not connect', ended: 'Call ended' };
+function endedElsewhere(result) { finishCall(result, CALL_ENDINGS[result] || 'Call ended', true); }
+
+// Tears the call down. `quiet` means the other side or the server already ended it
+function finishCall(result, message, quiet) {
+  const mine = call;
+  if (!mine) return;
+  call = null;
+  clearTimeout(mine.poll); clearTimeout(mine.clock); clearTimeout(mine.dropTimer);
+  ringStop();
+  document.title = baseTitle;
+  try { mine.pc?.close(); } catch { /* already closed */ }
+  mine.stream?.getTracks().forEach((t) => t.stop());
+  $('callAudio').srcObject = null;
+  if (!quiet) api('callEnd', { call: mine.id, failed: result === 'failed' }).catch(() => {});
+  const text = message === undefined ? CALL_ENDINGS[result] || 'Call ended' : message;
+  callButtons('none');
+  callBox.classList.remove('ringing');
+  callStatus(text);
+  updateCallBtn();
+  setTimeout(() => { if (!call) { try { callBox.hidePopover(); } catch { callBox.style.display = ''; } } }, text ? 1400 : 0);
+  chatList = '';
+  refresh().catch(() => {}); // shows the line the server wrote in the chat
+}
+$('callBtn').hidden = true;
+onClick('callBtn', startCall);
+onClick('callAccept', acceptCall);
+onClick('callDecline', () => finishCall('declined'));
+onClick('callHang', () => finishCall('ended'));
+$('callMute').onclick = () => {
+  if (!call?.stream) return;
+  const muted = $('callMute').getAttribute('aria-pressed') !== 'true';
+  call.stream.getAudioTracks().forEach((t) => { t.enabled = !muted; });
+  $('callMute').setAttribute('aria-pressed', String(muted));
+  $('callMute').querySelector('.ring').innerHTML = icon(muted ? 'micOff' : 'mic');
+  $('callMute').lastElementChild.textContent = muted ? 'Unmute' : 'Mute';
+};
+// If the page is closed mid-call the server is told, so the other person is not left waiting
+addEventListener('pagehide', () => {
+  if (call && token) { try { navigator.sendBeacon('/api/callEnd', new Blob([JSON.stringify({ token, call: call.id })], { type: 'application/json' })); } catch { /* best effort */ } }
+});
 
 onClick('sendBtn', async () => {
   if (!target) throw new Error('Open a chat first');
