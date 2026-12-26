@@ -369,6 +369,53 @@ const looks = (names) => {
   return out;
 };
 
+// ---------- Voice calls (one to one) ----------
+// A call only exists in memory. The sound travels straight between the two devices (WebRTC);
+// this server just passes the setup messages along and writes a line in the chat afterwards.
+const calls = new Map(); // id -> call
+const RING_MS = Number(process.env.CALL_RING_MS) || 45000;   // how long a call rings
+const STALE_MS = Number(process.env.CALL_STALE_MS) || 15000; // a side that stopped checking in for this long has gone
+function iceServers() {
+  // Free public STUN servers work for most home and phone networks. Strict networks need a TURN
+  // server: set TURN_URL (comma separated), TURN_USERNAME and TURN_PASSWORD on the host.
+  const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const urls = String(process.env.TURN_URL || '').split(',').map((u) => u.trim()).filter((u) => /^turns?:/i.test(u));
+  if (urls.length) list.push({ urls, username: String(process.env.TURN_USERNAME || ''), credential: String(process.env.TURN_PASSWORD || '') });
+  return list;
+}
+const liveCall = (user) => [...calls.values()].find((c) => c.state !== 'ended' && (c.caller === user || c.callee === user));
+const clock = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+function endCall(c, result) {
+  if (c.state === 'ended') return;
+  const connected = c.state === 'active' && c.answered;
+  const secs = connected ? Math.max(0, Math.round((Date.now() - c.answered) / 1000)) : 0;
+  c.state = 'ended';
+  c.result = result;
+  c.ended = Date.now();
+  const line = result === 'ended' && connected ? `📞 Voice call · ${clock(secs)}`
+    : result === 'declined' ? '📞 Call declined'
+    : result === 'failed' ? '📞 Call could not connect'
+    : '📞 Missed voice call';
+  try { say({ with: c.callee }, c.caller, line); } catch (error) { console.error('Could not log a call: ' + error.message); }
+  if (result === 'missed' && vapid) {
+    for (const sub of ownSubs(c.callee)) sendPush(sub, { title: c.caller, body: '📞 Missed voice call', tag: 'call:' + c.id, open: { with: c.caller } });
+  }
+}
+function sweepCalls() {
+  const now = Date.now();
+  for (const c of calls.values()) {
+    if (c.state === 'ringing' && now - c.created > RING_MS) endCall(c, 'missed');
+    else if (c.state === 'active' && [c.caller, c.callee].some((u) => now - (c.seen[u] || 0) > STALE_MS)) endCall(c, 'ended');
+    else if (c.state === 'ended' && now - c.ended > 60000) calls.delete(c.id);
+  }
+}
+setInterval(sweepCalls, 5000).unref?.();
+function myCall(body, me) {
+  const c = calls.get(String(body.call));
+  if (!c || (c.caller !== me && c.callee !== me)) fail('Call not found');
+  return c;
+}
+
 // ---------- GIFs (from KLIPY) ----------
 // The key lives in the KLIPY_API_KEY setting of the host, never in this file or in the page.
 const klipyKey = () => String(process.env.KLIPY_API_KEY || '').trim();
@@ -734,7 +781,9 @@ const actions = {
       id: c.id, name: c.name, emoji: c.emoji || '', color: hueOf(c.color), owner: communityOwner(c), count: c.members.length,
       groups: groupsIn(c).map((g) => ({ id: g.id, name: g.name, emoji: g.emoji || '', color: hueOf(g.color), count: g.members.length, joined: g.members.includes(username), general: c.general === g.id })),
     }));
-    return { username, chats: sorted, communities, gifOn: !!klipyKey(), muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
+    sweepCalls();
+    const ringing = [...calls.values()].find((c) => c.state === 'ringing' && c.callee === username);
+    return { username, chats: sorted, communities, gifOn: !!klipyKey(), ...(ringing ? { call: { id: ringing.id, from: ringing.caller } } : {}), muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
   },
 
   // Works for a private chat ({ with: name }) and a group ({ group: id })
@@ -1026,6 +1075,71 @@ const actions = {
     save();
     say({ group: group.id }, me, `${me} joined`);
     return { id: group.id };
+  },
+
+  // ---------- Voice calls ----------
+  callStart(body) {
+    const me = currentUser(body);
+    sweepCalls();
+    const other = realName(String(body.with || ''));
+    if (other === me) fail('You cannot call yourself');
+    if (db.users[other].banned) fail(other + ' cannot take calls');
+    if (liveCall(me)) fail('You are already in a call');
+    if (liveCall(other)) fail(other + ' is on another call');
+    const c = { id: crypto.randomUUID(), caller: me, callee: other, state: 'ringing', created: Date.now(), n: 0, seen: { [me]: Date.now() }, queues: { [me]: [], [other]: [] } };
+    calls.set(c.id, c);
+    touch(me);
+    if (vapid) for (const sub of ownSubs(other)) sendPush(sub, { title: me, body: '📞 Incoming voice call', tag: 'call:' + c.id, open: { with: me } });
+    return { id: c.id, ice: iceServers() };
+  },
+
+  callAccept(body) {
+    const me = currentUser(body);
+    const c = myCall(body, me);
+    if (c.callee !== me) fail('Only the person being called can answer');
+    if (c.state !== 'ringing') fail('This call is over');
+    c.state = 'active';
+    c.answered = Date.now();
+    c.seen[me] = Date.now();
+    return { ice: iceServers() };
+  },
+
+  // Both sides ask about every second: what state is the call in, and what did the other side send
+  callSync(body) {
+    const me = currentUser(body);
+    sweepCalls();
+    const c = myCall(body, me);
+    c.seen[me] = Date.now();
+    const after = Math.max(0, Math.round(Number(body.after)) || 0);
+    return {
+      state: c.state, result: c.result || '', peer: me === c.caller ? c.callee : c.caller,
+      signals: c.queues[me].filter((x) => x.n > after),
+    };
+  },
+
+  callSignal(body) {
+    const me = currentUser(body);
+    const c = myCall(body, me);
+    if (c.state === 'ended') fail('This call is over');
+    if (!['offer', 'answer', 'candidate'].includes(body.kind)) fail('Bad call message');
+    const data = String(body.data ?? '');
+    if (!data || data.length > 8000) fail('Bad call message');
+    const peer = me === c.caller ? c.callee : c.caller;
+    if (c.n >= 600) fail('Too many call messages');
+    c.queues[peer].push({ n: ++c.n, kind: body.kind, data });
+    c.seen[me] = Date.now();
+    return {};
+  },
+
+  callEnd(body) {
+    const me = currentUser(body);
+    const c = myCall(body, me);
+    if (c.state === 'ended') return {};
+    const result = body.failed ? 'failed'
+      : c.state === 'ringing' ? (me === c.caller ? 'missed' : 'declined')
+      : 'ended';
+    endCall(c, result);
+    return {};
   },
 
   // Search the GIF library (an empty search shows what is trending)
