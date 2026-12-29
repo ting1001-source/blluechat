@@ -226,6 +226,69 @@
   .callAct[aria-pressed="true"] span.ring { background:#fff; color:#111; }
   @media (prefers-reduced-motion:no-preference) { #callOverlay.ringing #callAvatar .avatar { animation:callPulse 1.6s ease-out infinite; } }
   @keyframes callPulse { 0% { box-shadow:0 0 0 0 #ffffff55; } 100% { box-shadow:0 0 0 34px #ffffff00; } }
+  .tagBar { display:flex; gap:6px; overflow-x:auto; padding:0 16px 8px; scrollbar-width:none; }
+  .tagBar::-webkit-scrollbar { display:none; }
+  .tagBar[hidden] { display:none; }
+  .tagBar button { flex:none; padding:5px 12px; border-radius:14px; border:1px solid var(--line); background:var(--panel2); color:var(--text); font-weight:600; font-size:13px; cursor:pointer; }
+  .tagBar button[aria-pressed="true"] { background:var(--grad); color:#fff; border-color:transparent; }
+  .tagpill { flex:none; padding:1px 7px; border-radius:9px; font-size:11px; font-weight:700; line-height:1.5; color:hsl(var(--th) 75% 68%); background:hsl(var(--th) 60% 50% / .2); white-space:nowrap; }
+  :root[data-theme="light"] .tagpill { color:hsl(var(--th) 70% 32%); }
+  .rowtop .tags { display:flex; gap:4px; flex:none; margin-left:6px; }
+  .tagBox { margin:14px 0; display:grid; gap:8px; }
+  #tagChips { display:flex; flex-wrap:wrap; gap:6px; }
+  #tagChips .tagpill { display:inline-flex; align-items:center; gap:4px; font-size:13px; padding:3px 6px 3px 10px; }
+  #tagChips button { background:none; border:0; color:inherit; cursor:pointer; font-size:15px; line-height:1; padding:0 2px; }
+  .tagBox .row { display:flex; gap:8px; }
+  .tagBox .row .field { flex:1; min-width:0; margin:0; }
+  .statusBar { display:flex; gap:12px; overflow-x:auto; padding:2px 16px 10px; scrollbar-width:none; }
+  .statusBar::-webkit-scrollbar { display:none; }
+  .sitem { flex:none; width:62px; display:grid; justify-items:center; gap:4px; background:none; border:0; color:var(--text); cursor:pointer; font-size:12px; }
+  .sitem .nm { max-width:62px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sring { padding:3px; border-radius:50%; background:var(--line); display:grid; }
+  .sring.unseen { background:var(--grad); }
+  .sring .avatar { --s:48px; border:2px solid var(--panel); }
+  .sadd { width:54px; height:54px; border-radius:50%; border:2px dashed var(--muted); color:var(--muted); display:grid; place-items:center; }
+  .sadd svg { width:22px; height:22px; }
+  .sitem:hover .sadd { color:var(--accent); border-color:var(--accent); }
+  .sitem:focus-visible .sring, .sitem:focus-visible .sadd { outline:3px solid var(--accent); outline-offset:2px; }
+  #statusDialog { width:min(440px,calc(100% - 32px)); max-height:calc(100dvh - 32px); overflow:auto; }
+  #statusPreview { position:relative; aspect-ratio:9/12; max-height:46dvh; margin:12px auto; width:100%; border-radius:18px; overflow:hidden; display:grid; place-items:center; padding:20px; text-align:center; color:#fff; font-size:26px; font-weight:700; overflow-wrap:anywhere; background-size:cover; background-position:center; }
+  #statusPreview.photo { background-color:#000; }
+  #statusPreview img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  #statusPreview span { position:relative; text-shadow:0 1px 8px #0008; white-space:pre-wrap; }
+  #statusPreview.photo span { position:absolute; left:0; right:0; bottom:0; padding:30px 16px 14px; font-size:18px; background:linear-gradient(transparent,#000a); }
+  #statusSwatches { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px; }
+  #statusSwatches button { width:30px; height:30px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  #statusSwatches button[aria-pressed="true"] { border-color:var(--text); }
+  #statusViewer { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#000; color:#fff; display:none; }
+  #statusViewer:popover-open { display:grid; grid-template-rows:auto auto 1fr auto; }
+  .sv-bars { display:flex; gap:4px; padding:12px 12px 6px; }
+  .sv-bars i { flex:1; height:3px; border-radius:2px; background:#ffffff44; overflow:hidden; }
+  .sv-bars i b { display:block; height:100%; width:0; background:#fff; }
+  .sv-bars i.done b { width:100%; }
+  .sv-bars i.now b { animation:svfill var(--ms,5s) linear forwards; }
+  .sv-bars.paused i.now b { animation-play-state:paused; }
+  @keyframes svfill { to { width:100%; } }
+  @media (prefers-reduced-motion:reduce) { .sv-bars i.now b { animation:none; width:100%; } }
+  .sv-head { display:flex; align-items:center; gap:10px; padding:6px 12px; }
+  .sv-head .avatar { --s:40px; }
+  .sv-head .who { flex:1; min-width:0; line-height:1.25; }
+  .sv-head .who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sv-head .who small { color:#ffffffbb; }
+  .sv-head .icon { color:#fff; }
+  .sv-stage { position:relative; display:grid; place-items:center; padding:16px; text-align:center; font-size:30px; font-weight:700; overflow:hidden; overflow-wrap:anywhere; }
+  .sv-stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .sv-stage .txt { position:relative; text-shadow:0 1px 10px #0007; white-space:pre-wrap; max-width:640px; }
+  .sv-stage.photo .txt { position:absolute; left:0; right:0; bottom:0; padding:40px 18px 18px; font-size:20px; background:linear-gradient(transparent,#000b); max-width:none; }
+  .sv-zone { position:absolute; top:0; bottom:0; width:35%; background:none; border:0; cursor:pointer; }
+  .sv-zone.prev { left:0; } .sv-zone.next { right:0; width:65%; }
+  .sv-zone:focus-visible { outline:3px solid #fff; outline-offset:-6px; }
+  .sv-foot { padding:10px 12px 16px; display:grid; gap:8px; justify-items:center; }
+  .sv-foot button.views { background:#ffffff26; color:#fff; border:0; border-radius:20px; padding:8px 16px; font-weight:600; cursor:pointer; }
+  .sv-list { width:min(420px,100%); max-height:34dvh; overflow:auto; background:#161b2ae6; border-radius:16px; padding:8px; list-style:none; margin:0; display:grid; gap:2px; }
+  .sv-list li { display:flex; align-items:center; gap:10px; padding:6px; }
+  .sv-list .avatar { --s:34px; }
+  .sv-list small { margin-left:auto; color:#ffffffaa; }
   #gifBtn { font-size:12px; font-weight:800; letter-spacing:.3px; width:auto; padding:0 9px; border:1.5px solid currentColor; border-radius:8px; height:26px; align-self:center; }
   #gifPanel { position:absolute; left:12px; right:12px; bottom:70px; z-index:5; max-width:460px; height:min(420px,60dvh); display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:18px; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); animation:pop .2s ease; }
   #gifPanel[hidden] { display:none; }
@@ -605,11 +668,13 @@
       <button id="starBtn" class="icon" aria-label="Starred messages" title="Starred messages" data-icon="star"></button>
       <button id="newBtn" class="icon primary" aria-label="New chat" title="New chat" data-icon="plus"></button>
     </div>
+    <div id="statusBar" class="statusBar" aria-label="Statuses"></div>
     <div id="countdown" class="countdown" role="timer" hidden></div>
     <div class="searchbox">
       <span data-icon="search"></span>
       <input id="search" type="search" placeholder="Search chats" autocomplete="off">
     </div>
+    <div id="tagBar" class="tagBar" role="group" aria-label="Filter chats by tag" hidden></div>
     <div id="notifyBanner" class="banner" hidden>
       <span data-icon="bell"></span>
       <p>Get notified when new messages arrive.</p>
@@ -698,6 +763,12 @@
           <span class="muted">New messages in this chat vanish after the time you pick. Pinned messages stay.</span>
         </div>
         <button id="muteBtn" class="btn ghost block">Mute notifications</button>
+        <div class="tagBox">
+          <strong>Tags</strong>
+          <div id="tagChips"></div>
+          <div class="row"><input class="field" id="tagInput" maxlength="16" placeholder="Add a tag, like Work" list="tagSuggest" autocomplete="off" aria-label="New tag"><datalist id="tagSuggest"></datalist><button id="tagAdd" class="btn ghost" type="button">Add</button></div>
+          <span class="muted">Only you see your tags. Tap a tag above the chat list to show just those chats.</span>
+        </div>
         <div id="groupTools">
           <button id="editGroupBtn" class="btn ghost block">Edit group name and picture</button>
           <h3>Members</h3>
@@ -784,12 +855,44 @@
   <audio id="callAudio" autoplay playsinline></audio>
 </div>
 
+<dialog id="statusDialog">
+  <h2>New status</h2>
+  <p class="muted" style="margin:4px 0 0">It disappears after 24 hours. People you chat with both ways can see it.</p>
+  <div id="statusPreview"><span id="statusShow"></span></div>
+  <textarea class="field" id="statusText" rows="2" maxlength="200" placeholder="What's on your mind?" aria-label="Status text"></textarea>
+  <div id="statusSwatches" role="group" aria-label="Background colour"></div>
+  <div class="lookRow"><button id="statusPhotoBtn" class="btn ghost" type="button">Add a photo</button><button id="statusPhotoClear" class="btn ghost" type="button" hidden>Remove photo</button><input id="statusFile" type="file" accept="image/*" hidden></div>
+  <div class="lookRow"><input type="checkbox" id="statusGroups"><label for="statusGroups">Also show it to people I only share a group with</label></div>
+  <p id="statusMsg" role="status" style="margin:6px 0;color:var(--danger)"></p>
+  <button id="statusPost" class="btn block">Post status</button>
+  <button id="statusCancel" class="btn ghost block">Cancel</button>
+</dialog>
+
+<div id="statusViewer" popover="manual" role="dialog" aria-modal="true" aria-label="Status">
+  <div class="sv-bars" id="svBars"></div>
+  <div class="sv-head">
+    <span id="svAvatar"></span>
+    <div class="who"><b id="svName"></b><small id="svTime"></small></div>
+    <button id="svDelete" class="icon" aria-label="Delete this status" title="Delete this status" data-icon="trash" hidden></button>
+    <button id="svClose" class="icon" aria-label="Close" title="Close" data-icon="x"></button>
+  </div>
+  <div class="sv-stage" id="svStage">
+    <button class="sv-zone prev" id="svPrev" aria-label="Previous status"></button>
+    <button class="sv-zone next" id="svNext" aria-label="Next status"></button>
+  </div>
+  <div class="sv-foot" id="svFoot" hidden>
+    <button class="views" id="svViews" type="button"></button>
+    <ul class="sv-list" id="svList" hidden></ul>
+  </div>
+</div>
+
 <dialog id="lookDialog">
   <h2>Choose a look</h2>
   <p class="muted" style="margin:4px 0 0">Colours and decorations for BlueChat. Only you see them, on this device.</p>
   <div id="lookGrid"></div>
   <div class="lookRow"><input type="color" id="lookColor" value="#3b8cff" aria-label="Pick your own colour"><label for="lookColor">Pick your own colour</label></div>
   <div class="lookRow"><input type="checkbox" id="fxToggle" checked><label for="fxToggle">Falling decorations and countdown</label></div>
+  <p id="aboutBuild" class="muted" style="margin:10px 0 14px;font-size:13px"></p>
   <button id="lookClose" class="btn block">Done</button>
 </dialog>
 
@@ -1240,7 +1343,7 @@ function afterLogin() {
 
 const targetKey = () => (target.group ? 'g:' + target.group : 'u:' + target.with);
 function renderMute() {
-  if (target) $('muteBtn').textContent = muted.has(targetKey()) ? 'Unmute notifications' : 'Mute notifications';
+  if (target) { $('muteBtn').textContent = muted.has(targetKey()) ? 'Unmute notifications' : 'Mute notifications'; drawTagEditor(); }
 }
 
 $('bellBtn').onclick = () => { renderNotify(); $('notifyDialog').showModal(); };
@@ -1286,6 +1389,7 @@ let chats = [];
 let chatList = '';
 let communities = [];
 let gifOn = false;
+let warnedCall = '';
 let closedComms = new Set(); // folders the person collapsed; new ones start open
 try { const saved = JSON.parse(localStorage.getItem('bluechat-folders-closed') || 'null'); if (Array.isArray(saved)) closedComms = new Set(saved.filter((x) => typeof x === 'string')); } catch { /* storage blocked */ }
 let unreadTotal = 0;
@@ -1304,7 +1408,11 @@ function chatRow(c) {
   const row = make('button', '', 'chat-row' + (isOpen(c) ? ' active' : '') + (c.unread ? ' unread' : ''));
   const body = make('div', '', 'rowbody');
   const top = make('div', '', 'rowtop');
-  top.append(make('span', c.name, 'name'), make('span', c.last ? shortTime(c.last.time) : '', 'when'));
+  const mine = tagsOf(c);
+  const pills = make('span', '', 'tags');
+  for (const t of mine.slice(0, 2)) pills.append(pill(t));
+  if (mine.length > 2) { const more = make('span', '+' + (mine.length - 2), 'tagpill'); more.style.setProperty('--th', 220); pills.append(more); }
+  top.append(make('span', c.name, 'name'), pills, make('span', c.last ? shortTime(c.last.time) : '', 'when'));
   const bottom = make('div', '', 'rowbottom');
   const who = !c.last || c.last.system ? '' : c.last.from === myName ? 'You: ' : c.group ? c.last.from + ': ' : '';
   const quiet = muted.has(keyOf(c));
@@ -1381,10 +1489,13 @@ function communityBlock(cm) {
 }
 
 function renderChats() {
+  drawTagBar();
   const q = $('search').value.trim().toLowerCase();
-  // Groups inside a community live in its folder; a search looks at everything
-  const rows = chats.filter((c) => c.name.toLowerCase().includes(q) && (q || !c.community)).map((c) => chatRow(c));
-  const folders = communities.filter((cm) => !q || cm.name.toLowerCase().includes(q)).map(communityBlock);
+  // Groups inside a community live in its folder; a search or a tag filter looks at everything
+  const rows = chats.filter((c) => c.name.toLowerCase().includes(q)
+    && (!tagFilter || tagsOf(c).some((t) => sameTag(t, tagFilter)))
+    && (q || tagFilter || !c.community)).map((c) => chatRow(c));
+  const folders = tagFilter ? [] : communities.filter((cm) => !q || cm.name.toLowerCase().includes(q)).map(communityBlock);
   $('chats').replaceChildren(...folders, ...rows);
   const hits = q.length >= 2 ? found : [];
   if (hits.length) {
@@ -1402,7 +1513,7 @@ function renderChats() {
       $('chats').append(row);
     }
   }
-  if (!rows.length && !hits.length && !folders.length) $('chats').append(make('p', q ? 'No chats match.' : 'No chats yet. Press + to start one.', 'noChats'));
+  if (!rows.length && !hits.length && !folders.length) $('chats').append(make('p', q ? 'No chats match.' : tagFilter ? 'No chats have this tag.' : 'No chats yet. Press + to start one.', 'noChats'));
 }
 
 function showChats(next) {
@@ -1444,6 +1555,8 @@ function clearChat() {
   $('search').value = '';
   found = [];
   chats = [];
+  tags = {}; statuses = []; tagSig = statusSig = ''; tagFilter = '';
+  queueMicrotask(() => { try { if (statusOpen()) closeStatuses(); drawStatusBar(); } catch { /* page still loading */ } });
   communities = [];
   profiles = {};
   mine = null;
@@ -1737,13 +1850,21 @@ async function openChat(wanted, jump) {
 }
 
 // Checks for new messages every 2.5 seconds; a banned user is sent back to the login page
-setInterval(async () => {
-  if (!token) return;
+let polling = false;
+async function pollTick() {
+  if (!token || polling) return;
+  polling = true;
   try { await refresh(); } catch (error) {
     if (error instanceof TypeError) return; // network blip: stay logged in and retry
     signedOut(); toast(error.message);
-  }
-}, 2500);
+  } finally { polling = false; }
+}
+// The beat comes from a background worker: browsers slow down ordinary timers in windows that are
+// hidden or behind others, which would make an incoming call ring late or not at all
+try {
+  const beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 2500);'], { type: 'text/javascript' })));
+  beat.onmessage = pollTick;
+} catch { setInterval(pollTick, 2500); }
 
 async function refresh() {
   $('auth').hidden = !!token;
@@ -1757,7 +1878,13 @@ async function refresh() {
   mine = me.mine;
   communities = me.communities || [];
   gifOn = !!me.gifOn;
-  if (me.call && !call && callSupported) showIncoming(me.call);
+  tags = me.tags || {};
+  statuses = me.statuses || [];
+  if (JSON.stringify(tags) !== tagSig) { tagSig = JSON.stringify(tags); if (target) drawTagEditor(); renderChats(); }
+  if (JSON.stringify(statuses) !== statusSig) { statusSig = JSON.stringify(statuses); drawStatusBar(); }
+  if (me.call && !call && !callSupported) {
+    if (warnedCall !== me.call.id) { warnedCall = me.call.id; toast(`${me.call.from} is calling, but this browser cannot take voice calls. Try Chrome, Edge, Firefox or Safari over https`); }
+  } else if (me.call && !call) showIncoming(me.call);
   else if (!me.call && call?.role === 'callee' && !call.pc && !call.accepting) { const who = call.peer; finishCall('missed', 'Missed call', true); toast('Missed call from ' + who); }
   $('who').textContent = me.username;
   if (mine.status !== undefined && $('meAvatar').dataset.sig !== JSON.stringify(me.profiles[me.username] || {}) + me.username) {
@@ -2371,6 +2498,263 @@ $('gifSearch').onkeydown = (e) => { if (e.key === 'Escape') { gifPanel.hidden = 
 document.addEventListener('click', (e) => { if (!gifPanel.hidden && !e.composedPath().includes(gifPanel) && e.target !== $('gifBtn')) gifPanel.hidden = true; });
 $('emojiBtn').addEventListener('click', () => { gifPanel.hidden = true; });
 
+// ---------- Tags: your own labels on chats ----------
+let tags = {}; // chat key -> tag names (kept on the server, only you see them)
+let tagFilter = '', tagSig = '', statusSig = '';
+const tagHue = (t) => autoHue(t.toLowerCase());
+const sameTag = (a, b) => a.toLowerCase() === b.toLowerCase();
+const tagsOf = (c) => tags[keyOf(c)] || [];
+function pill(t) { const el = make('span', t, 'tagpill'); el.style.setProperty('--th', tagHue(t)); return el; }
+function allTags() {
+  const seen = new Map();
+  for (const [k, list] of Object.entries(tags)) {
+    if (!chats.some((c) => keyOf(c) === k)) continue;
+    for (const t of list) if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+function drawTagBar() {
+  const list = allTags();
+  if (tagFilter && !list.some((t) => sameTag(t, tagFilter))) tagFilter = '';
+  $('tagBar').hidden = !list.length;
+  $('tagBar').replaceChildren(...['', ...list].map((t) => {
+    const b = make('button', t || 'All');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(sameTag(t, tagFilter)));
+    b.onclick = () => { tagFilter = t && sameTag(t, tagFilter) ? '' : t; renderChats(); };
+    return b;
+  }));
+}
+function drawTagEditor() {
+  if (!target) return;
+  const list = tags[targetKey()] || [];
+  $('tagChips').replaceChildren(...list.map((t) => {
+    const el = pill(t);
+    const x = make('button', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Remove tag ' + t);
+    x.onclick = () => saveTags(list.filter((y) => y !== t));
+    el.append(x);
+    return el;
+  }));
+  $('tagSuggest').replaceChildren(...allTags().filter((t) => !list.some((y) => sameTag(y, t))).map((t) => { const o = document.createElement('option'); o.value = t; return o; }));
+  $('tagInput').disabled = $('tagAdd').disabled = list.length >= 5;
+}
+async function saveTags(list) {
+  const key = targetKey();
+  try { await api('setTags', { key, tags: list }); } catch (error) { return toast(error.message); }
+  if (list.length) tags[key] = list; else delete tags[key];
+  tagSig = JSON.stringify(tags);
+  drawTagEditor();
+  renderChats();
+}
+function addTag() {
+  const t = $('tagInput').value.replace(/\s+/g, ' ').trim().slice(0, 16);
+  $('tagInput').value = '';
+  if (!t || !target) return;
+  const list = tags[targetKey()] || [];
+  if (!list.some((y) => sameTag(y, t))) saveTags([...list, allTags().find((y) => sameTag(y, t)) || t]);
+}
+onClick('tagAdd', addTag);
+$('tagInput').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } };
+
+// ---------- Statuses: a picture or a few words that disappear after 24 hours ----------
+let statuses = []; // one entry per person: { user, count, unseen, latest }
+const STATUS_BGS = [
+  'linear-gradient(135deg,#3b8cff,#6a5cff)', 'linear-gradient(135deg,#f2762e,#d6307d)', 'linear-gradient(135deg,#2aa564,#0f8a8a)', 'linear-gradient(135deg,#a43ee0,#e8a300)',
+  'linear-gradient(135deg,#0db4d6,#2f63e6)', 'linear-gradient(135deg,#e5384f,#7a3fd1)', 'linear-gradient(135deg,#1f2937,#4b5563)', 'linear-gradient(135deg,#f59e0b,#ef4444)',
+];
+const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`; };
+function drawStatusBar() {
+  const add = make('button', '', 'sitem');
+  add.type = 'button';
+  const plus = make('span', '', 'sadd');
+  plus.innerHTML = icon('plus');
+  add.append(plus, make('span', 'Add status', 'nm'));
+  add.setAttribute('aria-label', 'Add a status');
+  onClick(add, openStatusComposer);
+  const people = statuses.map((st) => {
+    const b = make('button', '', 'sitem');
+    b.type = 'button';
+    const ring = make('span', '', 'sring' + (st.unseen ? ' unseen' : ''));
+    const face = avatar(st.user);
+    delete face.dataset.user; // tapping the picture opens the status, not the profile
+    ring.append(face);
+    const label = st.user === myName ? 'My status' : st.user;
+    b.append(ring, make('span', label, 'nm'));
+    b.setAttribute('aria-label', `${st.user === myName ? 'Your' : st.user + "'s"} status, ${st.count} ${st.count === 1 ? 'update' : 'updates'}${st.unseen ? ', new' : ''}`);
+    onClick(b, () => openStatuses(st.user));
+    return b;
+  });
+  $('statusBar').replaceChildren(add, ...people);
+}
+
+// -- posting
+const sDlg = $('statusDialog');
+let sBg = 0, sFile = null;
+function drawStatusPreview() {
+  const box = $('statusPreview');
+  box.classList.toggle('photo', !!sFile);
+  box.style.background = sFile ? '' : STATUS_BGS[sBg];
+  box.querySelector('img')?.remove();
+  if (sFile) { const img = document.createElement('img'); img.src = sFile.url; img.alt = 'Your photo'; box.prepend(img); }
+  $('statusShow').textContent = $('statusText').value || (sFile ? '' : 'Your status');
+  $('statusPhotoClear').hidden = !sFile;
+  $('statusPhotoBtn').textContent = sFile ? 'Change photo' : 'Add a photo';
+}
+function drawStatusSwatches() {
+  $('statusSwatches').replaceChildren(...STATUS_BGS.map((bg, n) => {
+    const b = make('button', '');
+    b.type = 'button';
+    b.style.background = bg;
+    b.setAttribute('aria-label', 'Colour ' + (n + 1));
+    b.setAttribute('aria-pressed', String(n === sBg));
+    b.onclick = () => { sBg = n; drawStatusSwatches(); drawStatusPreview(); };
+    return b;
+  }));
+}
+function setStatusPhoto(file) {
+  if (sFile) URL.revokeObjectURL(sFile.url);
+  sFile = file ? { file, url: URL.createObjectURL(file) } : null;
+  $('statusFile').value = '';
+  drawStatusPreview();
+}
+function openStatusComposer() {
+  $('statusText').value = '';
+  $('statusMsg').textContent = '';
+  $('statusGroups').checked = false;
+  sBg = 0;
+  setStatusPhoto(null);
+  drawStatusSwatches();
+  sDlg.showModal();
+  $('statusText').focus();
+}
+$('statusText').oninput = drawStatusPreview;
+$('statusPhotoBtn').onclick = () => $('statusFile').click();
+$('statusPhotoClear').onclick = () => setStatusPhoto(null);
+$('statusFile').onchange = () => {
+  const f = $('statusFile').files[0];
+  if (!f) return;
+  if (!f.type.startsWith('image/')) { $('statusMsg').textContent = 'Pick a picture'; return; }
+  if (f.size > 5 * 1024 * 1024) { $('statusMsg').textContent = 'Pictures can be up to 5 MB'; return; }
+  $('statusMsg').textContent = '';
+  setStatusPhoto(f);
+};
+$('statusCancel').onclick = () => { setStatusPhoto(null); sDlg.close(); };
+sDlg.onclose = () => setStatusPhoto(null);
+$('statusPost').onclick = async () => {
+  const button = $('statusPost');
+  if (button.disabled) return;
+  button.disabled = true;
+  $('statusMsg').textContent = '';
+  try {
+    let fileId;
+    if (sFile) {
+      const res = await fetch(`/upload?token=${token}&name=${encodeURIComponent(sFile.file.name || 'status.jpg')}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: sFile.file });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error);
+      fileId = result.id;
+    }
+    await api('postStatus', { text: $('statusText').value, bg: sBg, groups: $('statusGroups').checked, fileId });
+    sDlg.close();
+    await refresh();
+    toast('Status posted');
+  } catch (error) {
+    $('statusMsg').textContent = error.message;
+  } finally { button.disabled = false; }
+};
+
+// -- watching
+const sv = { user: null, items: [], i: 0, timer: null };
+const svBox = $('statusViewer');
+async function openStatuses(user) {
+  const r = await api('statusList', { user });
+  if (!r.items.length) { toast('Those statuses are gone'); refresh().catch(() => {}); return; }
+  profiles = { ...profiles, ...r.profiles };
+  sv.user = user;
+  sv.items = r.items;
+  const first = user === myName ? 0 : r.items.findIndex((x) => !x.seen);
+  sv.i = first < 0 ? 0 : first;
+  try { if (!svBox.matches(':popover-open')) svBox.showPopover(); } catch { svBox.style.display = 'grid'; }
+  showStatus();
+}
+function showStatus() {
+  clearTimeout(sv.timer);
+  const it = sv.items[sv.i], own = sv.user === myName;
+  $('svBars').classList.remove('paused');
+  $('svBars').replaceChildren(...sv.items.map((_, n) => { const i = document.createElement('i'); i.className = n < sv.i ? 'done' : n === sv.i ? 'now' : ''; i.append(document.createElement('b')); return i; }));
+  const face = avatar(sv.user);
+  delete face.dataset.user;
+  $('svAvatar').replaceChildren(face);
+  $('svName').textContent = own ? 'My status' : sv.user;
+  $('svTime').textContent = ago(it.time);
+  $('svDelete').hidden = !own;
+  const stage = $('svStage');
+  for (const node of [...stage.children]) if (!node.classList.contains('sv-zone')) node.remove();
+  stage.classList.toggle('photo', !!it.file);
+  stage.style.background = it.file ? '#000' : STATUS_BGS[it.bg] || STATUS_BGS[0];
+  if (it.file) { const img = document.createElement('img'); img.src = `/file/${it.file.id}?token=${token}`; img.alt = it.text || 'Status photo'; stage.prepend(img); }
+  if (it.text) stage.prepend(make('div', it.text, 'txt'));
+  $('svFoot').hidden = !own;
+  $('svList').hidden = true;
+  if (own) {
+    const n = it.views.length;
+    $('svViews').textContent = `👁 ${n} ${n === 1 ? 'view' : 'views'}`;
+    $('svList').replaceChildren(...(n ? it.views.map((v) => { const li = make('li', ''); li.append(avatar(v.name), make('span', v.name), make('small', ago(v.time))); return li; }) : [make('li', 'Nobody has seen this yet')]));
+  } else if (!it.seen) {
+    it.seen = true;
+    api('viewStatus', { id: it.id }).catch(() => {});
+    const g = statuses.find((x) => x.user === sv.user);
+    if (g && g.unseen > 0) { g.unseen--; drawStatusBar(); }
+  }
+  const ms = it.file ? 6000 : Math.min(9000, 4000 + it.text.length * 40);
+  $('svBars').querySelector('.now').style.setProperty('--ms', ms + 'ms');
+  sv.timer = setTimeout(nextStatus, ms);
+}
+function nextStatus() {
+  if (sv.i < sv.items.length - 1) { sv.i++; showStatus(); return; }
+  const at = statuses.findIndex((x) => x.user === sv.user);
+  const next = statuses.slice(at + 1).find((x) => x.unseen > 0 && x.user !== myName);
+  if (next) openStatuses(next.user).catch(closeStatuses); else closeStatuses();
+}
+function prevStatus() { if (sv.i > 0) sv.i--; showStatus(); }
+function closeStatuses() {
+  clearTimeout(sv.timer);
+  try { svBox.hidePopover(); } catch { svBox.style.display = ''; }
+  sv.user = null;
+  refresh().catch(() => {});
+}
+const statusOpen = () => !!sv.user;
+$('svNext').onclick = nextStatus;
+$('svPrev').onclick = prevStatus;
+$('svClose').onclick = closeStatuses;
+$('svViews').onclick = () => {
+  const open = $('svList').hidden;
+  $('svList').hidden = !open;
+  if (open) { clearTimeout(sv.timer); $('svBars').classList.add('paused'); } else showStatus();
+};
+onClick('svDelete', async () => {
+  if (!confirm('Delete this status?')) return;
+  const it = sv.items[sv.i];
+  await api('deleteStatus', { id: it.id });
+  sv.items.splice(sv.i, 1);
+  refresh().catch(() => {});
+  if (!sv.items.length) return closeStatuses();
+  sv.i = Math.min(sv.i, sv.items.length - 1);
+  showStatus();
+});
+document.addEventListener('keydown', (e) => {
+  if (!statusOpen()) return;
+  if (e.key === 'Escape') closeStatuses();
+  else if (e.key === 'ArrowRight') nextStatus();
+  else if (e.key === 'ArrowLeft') prevStatus();
+});
+// A status that is not on screen should not run past
+document.addEventListener('visibilitychange', () => {
+  if (!statusOpen()) return;
+  if (document.hidden) { clearTimeout(sv.timer); $('svBars').classList.add('paused'); } else if ($('svList').hidden) showStatus();
+});
+
 // ---------- Voice calls ----------
 // The sound goes straight between the two devices (WebRTC). The server only passes setup messages.
 const callSupported = !!(window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia);
@@ -2539,7 +2923,12 @@ async function syncLoop() {
     for (const sig of r.signals) { mine.after = Math.max(mine.after, sig.n); await handleSignal(mine, sig); }
     if (r.state === 'ended') return endedElsewhere(r.result);
     mine.state = r.state;
-    if (!mine.connectedAt) callStatus(r.state === 'ringing' ? 'Ringing…' : 'Connecting…');
+    if (!mine.connectedAt) {
+      if (r.state === 'active') mine.activeSince ||= Date.now();
+      callStatus(r.state === 'ringing' ? 'Ringing…' : Date.now() - mine.activeSince > 12000 ? 'Still connecting… this can take a while on strict networks' : 'Connecting…');
+      // Never connected after a while: give up with a clear message instead of hanging
+      if (mine.activeSince && Date.now() - mine.activeSince > 30000) return finishCall('failed');
+    }
   } catch (error) {
     if (call !== mine) return;
     mine.failures++;
@@ -2548,7 +2937,7 @@ async function syncLoop() {
   }
   if (call === mine) mine.poll = setTimeout(syncLoop, 800);
 }
-const CALL_ENDINGS = { declined: 'Call declined', missed: 'No answer', failed: 'Could not connect', ended: 'Call ended' };
+const CALL_ENDINGS = { declined: 'Call declined', missed: 'No answer', failed: 'Could not connect. These networks may need a relay server (see the setup notes)', ended: 'Call ended' };
 function endedElsewhere(result) { finishCall(result, CALL_ENDINGS[result] || 'Call ended', true); }
 
 // Tears the call down. `quiet` means the other side or the server already ended it
@@ -2568,7 +2957,7 @@ function finishCall(result, message, quiet) {
   callBox.classList.remove('ringing');
   callStatus(text);
   updateCallBtn();
-  setTimeout(() => { if (!call) { try { callBox.hidePopover(); } catch { callBox.style.display = ''; } } }, text ? 1400 : 0);
+  setTimeout(() => { if (!call) { try { callBox.hidePopover(); } catch { callBox.style.display = ''; } } }, !text ? 0 : result === 'failed' ? 5000 : 1400);
   chatList = '';
   refresh().catch(() => {}); // shows the line the server wrote in the chat
 }
@@ -3194,7 +3583,11 @@ function drawLookCards() {
     return b;
   }));
 }
-for (const b of document.querySelectorAll('.xmasBtn')) b.onclick = () => $('lookDialog').showModal();
+const BUILD = 16;
+function drawBuild() {
+  $('aboutBuild').textContent = `BlueChat version ${BUILD} · Voice calls: ${callSupported ? 'available in this browser' : 'not supported in this browser'} · GIFs: ${gifOn ? 'on' : 'off (needs the KLIPY setting)'}`;
+}
+for (const b of document.querySelectorAll('.xmasBtn')) b.onclick = () => { drawBuild(); $('lookDialog').showModal(); };
 $('lookClose').onclick = () => $('lookDialog').close();
 $('lookDialog').onclick = (e) => { if (e.target === $('lookDialog')) $('lookDialog').close(); };
 $('lookColor').value = customColor;
