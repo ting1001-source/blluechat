@@ -47,6 +47,7 @@ function loadData() {
 }
 const db = loadData();
 db.groups ||= [];
+db.statuses ||= []; // 24 hour statuses: { id, user, text, bg, file?, groups, time, expires, views }
 db.communities ||= []; // folders of groups: { id, name, owner, members, general, emoji, color, created }
 db.files ||= {};
 db.sessions ||= {}; // sha256(token) -> { user, time }, kept so restarts do not log everyone out
@@ -186,6 +187,12 @@ function dropMessage(message) {
   db.messages.splice(db.messages.indexOf(message), 1);
   previewImages.delete(message.id);
   if (message.file && db.files[message.file]) removeFile(message.file);
+}
+
+function dropStatus(st) {
+  const at = db.statuses.indexOf(st);
+  if (at >= 0) db.statuses.splice(at, 1);
+  if (st.file && db.files[st.file]) removeFile(st.file);
 }
 
 // Files that were uploaded but never sent are deleted after an hour
@@ -368,6 +375,43 @@ const looks = (names) => {
   }
   return out;
 };
+
+// ---------- Statuses (gone after 24 hours) ----------
+const STATUS_MS = Number(process.env.STATUS_TTL_MS) || 24 * 3600e3; // (the setting is only for testing)
+const STATUS_LOOKS = 8; // colour choices for a text status
+// Who can see someone's statuses: people you have chatted with both ways, and (only if the status says so)
+// people you share a group with
+function contactsOf(user) {
+  const sent = new Set(), got = new Set(), shared = new Set();
+  for (const m of db.messages) {
+    if (m.group || m.system) continue;
+    if (m.from === user) sent.add(m.to); else if (m.to === user) got.add(m.from);
+  }
+  for (const g of db.groups) if (g.members.includes(user)) for (const x of g.members) shared.add(x);
+  const chat = new Set([...sent].filter((x) => got.has(x)));
+  shared.delete(user);
+  return { chat, shared };
+}
+function statusVisible(st, viewer, contacts) {
+  if (db.users[st.user]?.banned && st.user !== viewer) return false;
+  return st.user === viewer || contacts.chat.has(st.user) || (st.groups && contacts.shared.has(st.user));
+}
+// One line per person with statuses: who, how many, how many you have not seen, newest time
+function statusSummary(viewer) {
+  if (!db.statuses.length) return [];
+  const contacts = contactsOf(viewer);
+  const now = Date.now();
+  const by = new Map();
+  for (const st of db.statuses) {
+    if (st.expires <= now || !statusVisible(st, viewer, contacts)) continue;
+    const e = by.get(st.user) || { user: st.user, count: 0, unseen: 0, latest: '' };
+    e.count++;
+    if (st.user !== viewer && !st.views[viewer]) e.unseen++;
+    if (st.time > e.latest) e.latest = st.time;
+    by.set(st.user, e);
+  }
+  return [...by.values()].sort((a, b) => (a.user === viewer ? -1 : b.user === viewer ? 1 : (b.unseen > 0) - (a.unseen > 0) || b.latest.localeCompare(a.latest)));
+}
 
 // ---------- Voice calls (one to one) ----------
 // A call only exists in memory. The sound travels straight between the two devices (WebRTC);
@@ -691,8 +735,10 @@ function say(body, from, text) {
 function purgeExpired() {
   const now = Date.now();
   const gone = db.messages.filter((m) => m.expires && m.expires <= now && !m.pinned);
-  if (!gone.length) return;
+  const old = db.statuses.filter((st) => st.expires <= now);
+  if (!gone.length && !old.length) return;
   for (const m of gone) dropMessage(m);
+  for (const st of old) dropStatus(st);
   save();
 }
 setInterval(purgeExpired, 20000).unref?.();
@@ -781,9 +827,10 @@ const actions = {
       id: c.id, name: c.name, emoji: c.emoji || '', color: hueOf(c.color), owner: communityOwner(c), count: c.members.length,
       groups: groupsIn(c).map((g) => ({ id: g.id, name: g.name, emoji: g.emoji || '', color: hueOf(g.color), count: g.members.length, joined: g.members.includes(username), general: c.general === g.id })),
     }));
+    const stat = statusSummary(username);
     sweepCalls();
     const ringing = [...calls.values()].find((c) => c.state === 'ringing' && c.callee === username);
-    return { username, chats: sorted, communities, gifOn: !!klipyKey(), ...(ringing ? { call: { id: ringing.id, from: ringing.caller } } : {}), muted: db.users[username].muted || [], profiles: looks(people), mine: publicProfile(username) };
+    return { username, chats: sorted, communities, gifOn: !!klipyKey(), ...(ringing ? { call: { id: ringing.id, from: ringing.caller } } : {}), muted: db.users[username].muted || [], tags: db.users[username].tags || {}, statuses: stat, profiles: looks([...people, ...stat.map((x) => x.user)]), mine: publicProfile(username) };
   },
 
   // Works for a private chat ({ with: name }) and a group ({ group: id })
@@ -1075,6 +1122,109 @@ const actions = {
     save();
     say({ group: group.id }, me, `${me} joined`);
     return { id: group.id };
+  },
+
+  // ---------- Tags (your own labels on chats; nobody else sees them) ----------
+  setTags(body) {
+    const me = currentUser(body);
+    const account = db.users[me];
+    const key = String(body.key);
+    if (!/^(u:[A-Za-z0-9_]{3,20}|g:[0-9a-f-]{36})$/.test(key)) fail('Bad request');
+    if (key.startsWith('g:') && !db.groups.find((g) => 'g:' + g.id === key)?.members.includes(me)) fail('Group not found');
+    const wanted = Array.isArray(body.tags) ? body.tags : [];
+    const tags = [];
+    for (const raw of wanted) {
+      const tag = String(raw).replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (tag && !tags.some((t) => t.toLowerCase() === tag.toLowerCase())) tags.push(tag);
+    }
+    if (tags.length > 5) fail('A chat can have up to 5 tags');
+    const all = { ...(account.tags || {}) };
+    if (tags.length) all[key] = tags; else delete all[key];
+    // Reuse the spelling of a tag that already exists, and keep the number of different tags small
+    const names = new Map();
+    for (const list of Object.values(all)) for (const t of list) if (!names.has(t.toLowerCase())) names.set(t.toLowerCase(), t);
+    if (names.size > 20) fail('You can have up to 20 different tags');
+    if (Object.keys(all).length > 300) fail('Too many tagged chats');
+    for (const k of Object.keys(all)) all[k] = all[k].map((t) => names.get(t.toLowerCase()));
+    account.tags = all;
+    save();
+    return {};
+  },
+
+  // Rename a tag everywhere; an empty new name removes it everywhere
+  renameTag(body) {
+    const me = currentUser(body);
+    const account = db.users[me];
+    const from = String(body.from || '').toLowerCase();
+    const to = String(body.to || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    const all = account.tags || {};
+    for (const key of Object.keys(all)) {
+      const list = [];
+      for (const t of all[key]) {
+        const name = t.toLowerCase() === from ? to : t;
+        if (name && !list.some((x) => x.toLowerCase() === name.toLowerCase())) list.push(name);
+      }
+      if (list.length) all[key] = list; else delete all[key];
+    }
+    account.tags = all;
+    save();
+    return {};
+  },
+
+  // ---------- Statuses ----------
+  postStatus(body) {
+    const me = currentUser(body);
+    const text = String(body.text || '').replace(/\r/g, '').trim();
+    if (text.length > 200) fail('A status can be up to 200 characters');
+    const bg = Math.round(Number(body.bg)) || 0;
+    if (bg < 0 || bg >= STATUS_LOOKS) fail('Bad colour');
+    const st = { id: crypto.randomUUID(), user: me, text, bg, groups: !!body.groups, time: new Date().toISOString(), expires: Date.now() + STATUS_MS, views: {} };
+    if (body.fileId) {
+      const f = db.files[body.fileId];
+      if (!f || f.owner !== me || f.used) fail('The upload expired. Attach the photo again');
+      if (!imageType(f.name)) fail('A status can only use a picture');
+      st.file = body.fileId;
+    }
+    if (!text && !st.file) fail('Write something or add a photo');
+    if (db.statuses.filter((x) => x.user === me).length >= 10) fail('You can have up to 10 statuses at a time. Delete one first');
+    if (st.file) db.files[st.file].used = true;
+    db.statuses.push(st);
+    save();
+    return { id: st.id };
+  },
+
+  // A person's current statuses, oldest first. Your own come with the list of people who saw them
+  statusList(body) {
+    const me = currentUser(body);
+    const who = realName(String(body.user || ''));
+    const contacts = contactsOf(me);
+    const now = Date.now();
+    const items = db.statuses
+      .filter((st) => st.user === who && st.expires > now && statusVisible(st, me, contacts))
+      .sort((a, b) => a.time.localeCompare(b.time))
+      .map((st) => ({
+        id: st.id, text: st.text, bg: st.bg, time: st.time, seen: who === me || !!st.views[me],
+        ...(st.file ? { file: fileInfo(st.file) } : {}),
+        ...(who === me ? { groups: st.groups, views: Object.entries(st.views).sort((a, b) => b[1].localeCompare(a[1])).map(([name, time]) => ({ name, time })) } : {}),
+      }));
+    return { user: who, items, profiles: looks([who, ...items.flatMap((i) => (i.views || []).map((v) => v.name))]) };
+  },
+
+  viewStatus(body) {
+    const me = currentUser(body);
+    const st = db.statuses.find((x) => x.id === body.id && x.expires > Date.now());
+    if (!st || !statusVisible(st, me, contactsOf(me))) fail('Status not found');
+    if (st.user !== me && !st.views[me]) { st.views[me] = new Date().toISOString(); save(); }
+    return {};
+  },
+
+  deleteStatus(body) {
+    const me = currentUser(body);
+    const st = db.statuses.find((x) => x.id === body.id);
+    if (!st || st.user !== me) fail('Status not found');
+    dropStatus(st);
+    save();
+    return {};
   },
 
   // ---------- Voice calls ----------
@@ -1481,13 +1631,15 @@ function download(url, req, res, send) {
   try { user = currentUser({ token: url.searchParams.get('token') }); }
   catch { return send(403, 'text/plain', 'Please log in'); }
   const message = Object.hasOwn(db.files, id) && db.messages.find((m) => m.file === id);
-  const allowed = message && (message.group
+  const status = Object.hasOwn(db.files, id) && !message && db.statuses.find((st) => st.file === id);
+  const allowed = message ? (message.group
     ? db.groups.find((g) => g.id === message.group)?.members.includes(user)
-    : message.from === user || message.to === user);
+    : message.from === user || message.to === user)
+    : status && statusVisible(status, user, contactsOf(user));
   if (!allowed) return send(404, 'text/plain', 'Not found');
   const name = db.files[id].name;
   const image = imageType(name);
-  const audio = message.voice && audioType(name); // only voice messages play inline
+  const audio = message?.voice && audioType(name); // only voice messages play inline
   const data = fs.readFileSync(path.join(UPLOAD_DIR, id));
   const headers = {
     'Content-Type': image || audio || 'application/octet-stream',
