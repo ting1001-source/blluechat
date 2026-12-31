@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1729">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,21 +12,21 @@
 <title>BlueChat</title>
 <style>
   :root {
-    --bg:#070d1a; --panel:#0e1729; --panel2:#142039; --chatbg:#0a1222; --line:#ffffff14;
-    --text:#e9efff; --muted:#8c9bbd; --accent:#3b82f6; --grad:linear-gradient(135deg,#3b8cff,#6a5cff);
-    --theirs:#18233d; --hover:#ffffff0a; --active:#3b82f62b; --danger:#ff6b81; --shadow:0 20px 60px #0009;
+    --bg:#080c14; --panel:#0f1521; --panel2:#171f2f; --chatbg:#0b101a; --line:#ffffff17;
+    --text:#eef2fb; --muted:#8994ad; --accent:#5a86ff; --grad:var(--accent); --signal:#ffc247; --on-signal:#241a00;
+    --theirs:#182032; --hover:#ffffff0c; --active:#5a86ff24; --danger:#ff6f7d; --shadow:0 18px 50px #000a;
     color-scheme:dark;
   }
   :root[data-theme="light"] {
-    --bg:#e9eff9; --panel:#ffffff; --panel2:#f0f4fb; --chatbg:#eaf0fa; --line:#0f1b3318;
-    --text:#0e1a33; --muted:#5a6a8a; --theirs:#ffffff; --hover:#0f1b330a; --active:#3b82f622;
-    --danger:#d6304a; --shadow:0 20px 60px #1b2a5a2e; color-scheme:light;
+    --bg:#e6e9f0; --panel:#fbfcfe; --panel2:#eef1f6; --chatbg:#f1f3f8; --line:#12183a1a;
+    --text:#0f1426; --muted:#5b6580; --accent:#2c5ce6; --signal:#c98400; --on-signal:#fff; --theirs:#ffffff; --hover:#12183a0a; --active:#2c5ce61c;
+    --danger:#d03045; --shadow:0 18px 50px #1b2a5a26; color-scheme:light;
   }
   @media (prefers-color-scheme: light) {
     :root:not([data-theme]) {
-      --bg:#e9eff9; --panel:#ffffff; --panel2:#f0f4fb; --chatbg:#eaf0fa; --line:#0f1b3318;
-      --text:#0e1a33; --muted:#5a6a8a; --theirs:#ffffff; --hover:#0f1b330a; --active:#3b82f622;
-      --danger:#d6304a; --shadow:0 20px 60px #1b2a5a2e; color-scheme:light;
+      --bg:#e6e9f0; --panel:#fbfcfe; --panel2:#eef1f6; --chatbg:#f1f3f8; --line:#12183a1a;
+    --text:#0f1426; --muted:#5b6580; --accent:#2c5ce6; --signal:#c98400; --on-signal:#fff; --theirs:#ffffff; --hover:#12183a0a; --active:#2c5ce61c;
+    --danger:#d03045; --shadow:0 18px 50px #1b2a5a26; color-scheme:light;
     }
   }
   * { box-sizing:border-box; }
@@ -48,7 +48,7 @@
   .btn.small { padding:6px 12px; font-size:13px; border-radius:10px; }
   .btn.block { width:100%; margin-top:10px; }
   .field { width:100%; margin-top:10px; padding:13px 14px; border-radius:14px; border:1px solid var(--line); background:var(--panel2); transition:box-shadow .2s, border-color .2s; }
-  .field:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px #3b82f63a; }
+  .field:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent); }
   .icon { width:40px; height:40px; flex:none; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--muted); cursor:pointer; transition:background .2s, color .2s, transform .15s; }
   .icon:hover { background:var(--hover); color:var(--text); }
   .icon:active { transform:scale(.9); }
@@ -206,7 +206,7 @@
   #fileLabel { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .composer { position:relative; display:flex; align-items:flex-end; gap:6px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--line); }
   #chatText { flex:1; min-width:0; resize:none; min-height:42px; max-height:140px; padding:11px 16px; border-radius:22px; border:1px solid var(--line); background:var(--panel2); line-height:1.35; }
-  #chatText:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px #3b82f63a; }
+  #chatText:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent); }
   #count { position:absolute; right:70px; top:-18px; font-size:11px; color:var(--muted); }
   #callOverlay { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:24px 16px; border:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; color:#fff; background:linear-gradient(165deg,#0a1124,color-mix(in srgb,var(--accent) 38%,#0a1124)); }
   #callOverlay:popover-open { display:flex; }
@@ -252,7 +252,7 @@
   .sitem:hover .sadd { color:var(--accent); border-color:var(--accent); }
   .sitem:focus-visible .sring, .sitem:focus-visible .sadd { outline:3px solid var(--accent); outline-offset:2px; }
   #statusDialog { width:min(440px,calc(100% - 32px)); max-height:calc(100dvh - 32px); overflow:auto; }
-  #statusPreview { position:relative; aspect-ratio:9/12; max-height:46dvh; margin:12px auto; width:100%; border-radius:18px; overflow:hidden; display:grid; place-items:center; padding:20px; text-align:center; color:#fff; font-size:26px; font-weight:700; overflow-wrap:anywhere; background-size:cover; background-position:center; }
+  #statusPreview { position:relative; aspect-ratio:9/12; max-height:34dvh; margin:12px auto; width:100%; border-radius:18px; overflow:hidden; display:grid; place-items:center; padding:20px; text-align:center; color:#fff; font-size:26px; font-weight:700; overflow-wrap:anywhere; background-size:cover; background-position:center; }
   #statusPreview.photo { background-color:#000; }
   #statusPreview img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
   #statusPreview span { position:relative; text-shadow:0 1px 8px #0008; white-space:pre-wrap; }
@@ -592,6 +592,72 @@
     .bubble { max-width:86%; }
     #jump { bottom:90px; }
   }
+
+  /* ===== Design v17: "Harbor" — flat ink surfaces, one cobalt accent, one amber signal for things that need you ===== */
+  body { letter-spacing:.005em; font-variant-numeric:tabular-nums; }
+  h1, h2, h3, .side-top strong { letter-spacing:-.02em; }
+  .btn { border-radius:10px; box-shadow:none; }
+  .btn:hover { filter:none; background:color-mix(in srgb,var(--accent) 88%,#fff); transform:none; }
+  .btn.ghost:hover { background:var(--hover); }
+  .btn.small { border-radius:8px; }
+  .field, .searchbox input { border-radius:10px; }
+  .card { border-radius:16px; box-shadow:var(--shadow); }
+  .tabs { border-radius:10px; }
+  .tabs button { border-radius:7px; }
+  .tabs button[aria-selected="true"] { box-shadow:0 1px 0 var(--line), 0 0 0 1px var(--line); }
+  .logo { border-radius:10px; }
+  .avatar, .sring, .sadd { border-radius:32%; }
+  .avatar.group { border-radius:32%; }
+  .icon { border-radius:10px; }
+  .icon.primary { border-radius:12px; }
+  .icon.primary:hover { filter:none; background:color-mix(in srgb,var(--accent) 88%,#fff); }
+
+  /* sidebar */
+  #sidebar { background:var(--panel); }
+  .side-top strong { font-size:19px; font-weight:800; }
+  .chat-row { border-radius:12px; padding:9px 10px; position:relative; }
+  .chat-row.active { background:var(--active); }
+  .chat-row.active::before { content:""; position:absolute; left:-8px; top:12px; bottom:12px; width:3px; border-radius:0 3px 3px 0; background:var(--accent); }
+  .name { font-weight:650; }
+  .chat-row.unread .name { font-weight:800; }
+  .chat-row.unread .when { color:var(--signal); font-weight:700; }
+  .badge { background:var(--signal); color:var(--on-signal); border-radius:7px; min-width:20px; height:20px; }
+  .sring.unseen { background:var(--signal); }
+  .countdown { border-radius:10px; }
+
+  /* conversation */
+  .chat-head { border-bottom:1px solid var(--line); }
+  .chat-head h2 { font-size:16px; font-weight:750; }
+  .bubble { border-radius:16px; background:var(--theirs); box-shadow:0 0 0 1px var(--line) inset; }
+  .theirs.first .bubble { border-top-left-radius:4px; }
+  .theirs.last .bubble { border-bottom-left-radius:4px; }
+  .mine .bubble { background:var(--accent); box-shadow:none; }
+  .mine.first .bubble { border-top-right-radius:4px; }
+  .mine.last .bubble { border-bottom-right-radius:4px; }
+  .bubble.big { box-shadow:none; }
+  .msg.pinned .bubble { box-shadow:0 0 0 1px var(--signal) inset; }
+  .day { border-radius:8px; background:transparent; border:0; text-transform:none; letter-spacing:.02em; }
+  .composer { border-top:1px solid var(--line); }
+  #chatText { border-radius:12px; background:var(--panel2); }
+
+  /* sign-in: a dark harbor at night with one amber light */
+  .hero { background:#0a1128; }
+  .hero::before { width:240px; height:240px; right:-70px; top:-70px; bottom:auto; background:var(--signal); filter:none; opacity:1; animation:none; border-radius:50%; }
+  .hero::after { width:150%; height:34%; left:-25%; bottom:-14%; background:#14224d; filter:none; opacity:1; animation:none; border-radius:50% 50% 0 0; }
+  .hero .logo { background:var(--accent); backdrop-filter:none; }
+  .hero h1 { font-size:clamp(34px,5vw,64px); line-height:1.02; letter-spacing:-.035em; font-weight:800; }
+  .hero li span, .hero .pills span { border-radius:8px; background:#ffffff1c; }
+  .demo { border-radius:16px; background:#0e1a3dcc; backdrop-filter:none; border:1px solid #ffffff22; }
+  .demo .b { border-radius:14px; background:#ffffff26; }
+  .demo .b.me { background:var(--accent); color:#fff; }
+  .demo .b.me small { background:#ffffff33; }
+  .demo .dots { border-radius:14px; }
+  body[class*="look-"] .hero::before, body[class*="look-"] .hero::after { opacity:.9; }
+  .xmas .hero::before { background:#ffd86b; }
+  .xmas .hero::after { background:#1c6b45; }
+  @media (max-width:819px) { .hero::before { width:110px; height:110px; right:-30px; top:-36px; } .hero { padding-top:36px; } .hero h1 { font-size:34px; } }
+  html, body { touch-action:manipulation; }
+  @media (pointer:coarse) { input, textarea, select { font-size:16px; } }
 </style>
 </head>
 <body>
@@ -3028,7 +3094,14 @@ $('jump').onclick = () => { sticky = true; scrollDown(); };
 // ---------- Navigation, info and dialogs ----------
 $('backBtn').onclick = closeChat;
 $('infoBtn').onclick = () => { $('info').hidden = !$('info').hidden; };
+// no accidental zoom: pinch (iOS), trackpad pinch / ctrl+wheel
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault());
+document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 $('closeInfo').onclick = () => { $('info').hidden = true; };
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('info').hidden || document.querySelector('dialog[open], :popover-open')) return;
+  $('info').hidden = true;
+});
 
 const dialog = $('newDialog');
 const pickTab = (which) => {
@@ -3583,7 +3656,7 @@ function drawLookCards() {
     return b;
   }));
 }
-const BUILD = 16;
+const BUILD = 18;
 function drawBuild() {
   $('aboutBuild').textContent = `BlueChat version ${BUILD} · Voice calls: ${callSupported ? 'available in this browser' : 'not supported in this browser'} · GIFs: ${gifOn ? 'on' : 'off (needs the KLIPY setting)'}`;
 }
